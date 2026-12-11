@@ -7,7 +7,7 @@
 
 ### Client Core
 
-- [ ] **CORE-01**: Developer can create a client with `NewClient(env, opts...)`. The environment (Sandbox, Production, or a custom base URL) is required, and the token URL is derived from it.
+- [x] **CORE-01**: Developer can create a client with `NewClient(env, opts...)`. The environment (Sandbox, Production, or a custom base URL) is required, and the token URL is derived from it.
 - [ ] **CORE-02**: Developer can supply a custom `*http.Client` and user agent through options. The SDK never mutates the caller's client.
 - [ ] **CORE-03**: Every request sends `Accept: application/vnd.monerium.api-v2+json` and respects `context.Context` cancellation and deadlines.
 - [ ] **CORE-04**: Developer can inspect failures as `*APIError` (status code, code, status, message, field errors, Retry-After) via `errors.As`. HTML, empty and non-JSON error bodies are also handled.
@@ -100,7 +100,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CORE-01 | Phase 1 | Pending |
+| CORE-01 | Phase 1 | Complete |
 | CORE-02 | Phase 1 | Pending |
 | CORE-03 | Phase 1 | Pending |
 | CORE-04 | Phase 1 | Pending |
