@@ -1,13 +1,28 @@
 package monerium
 
-// tokenPath is the OAuth token endpoint, relative to the base URL.
-const tokenPath = "/auth/token"
+import (
+	"net/http"
+	"time"
+)
+
+const (
+	// tokenPath is the OAuth token endpoint, relative to the base URL.
+	tokenPath = "/auth/token"
+	// version is the SDK version sent in the User-Agent header.
+	version = "0.1.0"
+	// userAgentPrefix is the SDK's product token in the User-Agent header.
+	userAgentPrefix = "monerium-sdk-go/" + version
+	// defaultTimeout is the timeout of the client's own *http.Client.
+	defaultTimeout = 30 * time.Second
+)
 
 // Client is a Monerium API client. Its configuration is fixed at creation,
 // and it is safe for concurrent use.
 type Client struct {
-	baseURL  string
-	tokenURL string
+	baseURL    string
+	tokenURL   string
+	httpClient *http.Client
+	userAgent  string
 }
 
 // NewClient returns a client for env, configured by opts.
@@ -25,5 +40,27 @@ func NewClient(env Environment, opts ...Option) (*Client, error) {
 	if err := applyOptions(&cfg, opts); err != nil {
 		return nil, err
 	}
-	return &Client{baseURL: baseURL, tokenURL: baseURL + tokenPath}, nil
+	return &Client{
+		baseURL:    baseURL,
+		tokenURL:   baseURL + tokenPath,
+		httpClient: resolveHTTPClient(cfg.httpClient),
+		userAgent:  resolveUserAgent(cfg.userAgent),
+	}, nil
+}
+
+// resolveHTTPClient returns configured, or a new client with the default
+// timeout when no client was configured.
+func resolveHTTPClient(configured *http.Client) *http.Client {
+	if configured != nil {
+		return configured
+	}
+	return &http.Client{Timeout: defaultTimeout}
+}
+
+// resolveUserAgent returns the SDK token, followed by custom if it is set.
+func resolveUserAgent(custom string) string {
+	if custom == "" {
+		return userAgentPrefix
+	}
+	return userAgentPrefix + " " + custom
 }
