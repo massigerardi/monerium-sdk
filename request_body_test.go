@@ -1,6 +1,7 @@
 package monerium
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -158,11 +159,12 @@ func TestDoRejectsNon2xx(t *testing.T) {
 	var out map[string]any
 	query := url.Values{"secret": {"x"}}
 	err := client.do(t.Context(), http.MethodGet, "/orders/abc", query, nil, &out)
-	if err == nil {
-		t.Fatal("error = nil, want a status error")
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("error = %v, want an *APIError", err)
 	}
-	if want := "monerium: GET /orders/abc: unexpected status 404"; err.Error() != want {
-		t.Errorf("error = %q, want %q", err, want)
+	if apiErr.StatusCode != http.StatusNotFound {
+		t.Errorf("StatusCode = %d, want %d", apiErr.StatusCode, http.StatusNotFound)
 	}
 	for _, hidden := range []string{"body-secret", "secret=x"} {
 		if strings.Contains(err.Error(), hidden) {

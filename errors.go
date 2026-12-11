@@ -1,0 +1,151 @@
+package monerium
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+const (
+	// maxErrorBodyBytes bounds how much of an error response body is read.
+	maxErrorBodyBytes = 64 << 10
+	// maxErrorBodyExcerpt is how much of a non-JSON error body APIError keeps.
+	maxErrorBodyExcerpt = 512
+)
+
+var (
+	// ErrNotFound matches an *APIError for a 404 Not Found response.
+	ErrNotFound = errors.New("monerium: not found")
+	// ErrUnauthorized matches an *APIError for a 401 Unauthorized response.
+	ErrUnauthorized = errors.New("monerium: unauthorized")
+	// ErrRateLimited matches an *APIError for a 429 Too Many Requests
+	// response. The SDK never retries; see [APIError.RetryAfter].
+	ErrRateLimited = errors.New("monerium: rate limited")
+	// ErrValidation matches an *APIError for a 400 Bad Request or a
+	// 422 Unprocessable Entity response.
+	ErrValidation = errors.New("monerium: validation failed")
+)
+
+// APIError is the error returned for an HTTP response outside 200-299.
+// Use [errors.As] to read its fields and [errors.Is] to match it against
+// [ErrNotFound], [ErrUnauthorized], [ErrRateLimited] and [ErrValidation].
+type APIError struct {
+	// StatusCode is the HTTP status of the response, never taken from the body.
+	StatusCode int
+	// Code is Monerium's code from a JSON error body, or 0.
+	Code int
+	// Status is Monerium's status from a JSON error body, or "".
+	Status string
+	// Message is Monerium's message from a JSON error body, or "".
+	Message string
+	// Errors maps field names to messages from a JSON error body's errors
+	// object, as received. It is nil when the body has none.
+	Errors map[string]string
+	// RetryAfter is the Retry-After response header when it is a
+	// non-negative number of seconds, and 0 otherwise.
+	RetryAfter time.Duration
+	// Method is the request method.
+	Method string
+	// Path is the request URL path, without the query string.
+	Path string
+	// RequestID is the X-Request-Id response header, or "".
+	RequestID string
+	// Body holds the first 512 bytes of a body that is not a Monerium JSON
+	// error, such as an HTML page or plain text. It is empty when the body
+	// was empty or decoded as JSON.
+	Body string
+}
+
+// errorBody is the JSON shape of a Monerium error response.
+type errorBody struct {
+	Code    int               `json:"code"`
+	Status  string            `json:"status"`
+	Message string            `json:"message"`
+	Errors  map[string]string `json:"errors"`
+}
+
+// Error returns the method, path, status code, status and message. It never
+// includes Body, Errors, headers or the query string.
+func (e *APIError) Error() string {
+	text := fmt.Sprintf("monerium: %s %s: %d", e.Method, e.Path, e.StatusCode)
+	if status := e.statusText(); status != "" {
+		text += " " + status
+	}
+	if e.Message != "" {
+		text += ": " + e.Message
+	}
+	return text
+}
+
+// Is reports whether target is the sentinel matching e's status code.
+func (e *APIError) Is(target error) bool {
+	switch target {
+	case ErrNotFound:
+		return e.StatusCode == http.StatusNotFound
+	case ErrUnauthorized:
+		return e.StatusCode == http.StatusUnauthorized
+	case ErrRateLimited:
+		return e.StatusCode == http.StatusTooManyRequests
+	case ErrValidation:
+		return e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusUnprocessableEntity
+	}
+	return false
+}
+
+// statusText returns Status, or the standard text for StatusCode when the
+// body carried no status.
+func (e *APIError) statusText() string {
+	if e.Status != "" {
+		return e.Status
+	}
+	return http.StatusText(e.StatusCode)
+}
+
+// newAPIError builds the error for a non-2xx response from its status,
+// headers, request and at most maxErrorBodyBytes of its body. It does not
+// close the body. A failed body read is returned wrapped with the
+// *APIError built from what was read.
+func newAPIError(resp *http.Response) error {
+	data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
+	apiErr := &APIError{
+		StatusCode: resp.StatusCode,
+		RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After")),
+		Method:     resp.Request.Method,
+		Path:       resp.Request.URL.Path,
+		RequestID:  resp.Header.Get("X-Request-Id"),
+	}
+	apiErr.setBody(data)
+	if readErr != nil {
+		return fmt.Errorf("%w: read body: %w", apiErr, readErr)
+	}
+	return apiErr
+}
+
+// setBody fills the Monerium fields from data when it decodes as a JSON
+// error, and keeps an excerpt of data in Body when it does not.
+func (e *APIError) setBody(data []byte) {
+	var decoded errorBody
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		e.Body = string(data[:min(len(data), maxErrorBodyExcerpt)])
+		return
+	}
+	e.Code = decoded.Code
+	e.Status = decoded.Status
+	e.Message = decoded.Message
+	e.Errors = decoded.Errors
+}
+
+// parseRetryAfter returns value as a duration when it is a non-negative
+// number of seconds that fits in a time.Duration, and 0 otherwise.
+func parseRetryAfter(value string) time.Duration {
+	seconds, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || seconds < 0 || seconds > math.MaxInt64/int64(time.Second) {
+		return 0
+	}
+	return time.Duration(seconds) * time.Second
+}
