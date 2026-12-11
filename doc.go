@@ -44,4 +44,11 @@
 // not *APIErrors; they match [context.Canceled] or [context.DeadlineExceeded]
 // as described above. The SDK never retries a request, so the caller decides
 // whether to wait for RetryAfter and try again.
+//
+// Money amounts are [Amount] values: the exact decimal strings Monerium
+// sends, never floats. Validate one with [ParseAmount], and do exact
+// arithmetic with [Amount.Rat] and [AmountFromRat]. Chains, currencies and
+// profile, order and IBAN states are open string types such as [Chain] and
+// [OrderState], so values Monerium adds later decode without error; keep a
+// default branch when you switch on them.
 package monerium
