@@ -72,6 +72,12 @@ None yet.
 ### Blockers/Concerns
 
 - [Phase 1]: Sandbox spot-check still needed: does `/auth/token` need the v2 `Accept` header, and is `AuthStyleInParams` accepted?
+- [Phase 1 / AUTH-01, AUTH-05]: Errors from `WithCredentials` (and any credential option) must never contain the client secret; option errors are passed through unchanged by `NewClient`. (factory review, job 001)
+- [Phase 1 / AUTH-01, AUTH-05]: Once the OAuth transport adds the bearer token, the SDK's internal copy of the HTTP client must refuse redirects to a different host, without changing the caller's client. Go's header stripping does not protect a token injected by the transport. (factory review, job 002)
+- [Phase 1+ / all endpoint jobs]: `newRequest` joins `baseURL + path` and trusts `path` to start with `/`; a missing slash could send the request (and token) to another host. Add a leading-`/` check in `newRequest`, and escape every id in a path with `url.PathEscape`. (factory review, job 003)
+- [Phase 1 / AUTH-01]: Map token-endpoint failures (`*oauth2.RetrieveError`) into `*APIError`, keeping the original in the chain (D-12). `newAPIError` assumes `resp.Request` is set; set it on any response the SDK builds itself. (job 004)
+- [Phase 1 / CORE-06]: `APIError.Error()` includes Monerium's `status` and `message` verbatim, and `Body`/`Errors` hold server-supplied text. Decide how these are cleaned (control characters, echoed request data) in error strings, `%+v` and logs. (factory review, job 004)
+- [v2 / RTRY-01]: `RetryAfter` has no upper cap; any future retry transport must cap it before sleeping. (factory review, job 004)
 - [Phase 3]: Research recommended. The redeem timestamp format (RFC3339 UTC, seconds zeroed) and order `id` dedupe behaviour are unconfirmed. Don't advertise retry safety in godoc until Phase 5 tests them.
 - [Phase 4]: Research recommended. Open questions: whether the signing input is "minified JSON" or the raw body, the multi-signature separator, and whether retries refresh `webhook-timestamp`. The last one decides the tolerance default (off for v0.1.0).
 - [Phase 5]: Research recommended. The sandbox profile approval flow is needed for the IBAN and order tests. Sandbox findings may require fixes in earlier phases (insert decimal phases if needed).
