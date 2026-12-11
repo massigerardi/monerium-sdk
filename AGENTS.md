@@ -35,4 +35,5 @@ golangci-lint run ./...
 - `go.mod` keeps the `go 1.26.0` floor with no `toolchain` line. Do not use Go 1.27-only APIs (`strings.CutLast`, `uuid`, `url.URL.Clone`, `httptest.NewTestServer`, `encoding/json/v2`); `go test` fails on them through the `stdversion` vet check.
 - Error messages start with `monerium: `. Handle every error explicitly.
 - Tokens, client secrets and other credentials never appear in errors or logs.
+- Options never mutate values the caller passes in; copy them instead (for example a `*http.Client`).
 - Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).
