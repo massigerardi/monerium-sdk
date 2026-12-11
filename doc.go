@@ -15,4 +15,12 @@
 // The OAuth token URL is always derived from the environment as
 // base URL + "/auth/token" and cannot be configured on its own, so
 // credentials are only ever sent to the environment's host.
+//
+// By default a client sends requests through its own *http.Client with a
+// 30-second timeout, never one shared with other clients. Pass [WithHTTPClient]
+// to use your own client for proxies, custom timeouts or instrumentation; the
+// SDK keeps a shallow copy, uses its Transport, Timeout, Jar and
+// CheckRedirect as given, and never modifies your client. Requests carry the
+// User-Agent monerium-sdk-go/<version>; [WithUserAgent] appends your own
+// product token after it.
 package monerium
