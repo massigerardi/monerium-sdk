@@ -1,0 +1,38 @@
+# AGENTS.md
+
+`github.com/massigerardi/monerium-sdk` is a public Go SDK for the Monerium v2 API. It lets a Go backend authenticate as a Monerium partner or on behalf of users and call every API endpoint with typed requests and responses. Goals, constraints and scope are in [.planning/PROJECT.md](.planning/PROJECT.md).
+
+## Layout
+
+- Repo root: package `monerium`, the SDK itself (`doc.go` holds the package overview).
+- `.planning/`: the GSD plan (project, requirements, roadmap, research). Do not edit it by hand.
+
+## Setup
+
+On a fresh checkout:
+
+```sh
+go mod download
+```
+
+## Validation
+
+All of these must pass before a change is done:
+
+```sh
+go build ./...
+go vet ./...
+go test -race -shuffle=on -count=1 ./...
+gofmt -l .                # must print nothing
+go mod tidy -diff         # must exit 0 with no output
+golangci-lint run ./...
+```
+
+## Conventions
+
+- Every Go file stays under 300 lines; functions are small and single-purpose.
+- Dependencies: stdlib plus `golang.org/x/oauth2` only.
+- `go.mod` keeps the `go 1.26.0` floor with no `toolchain` line. Do not use Go 1.27-only APIs (`strings.CutLast`, `uuid`, `url.URL.Clone`, `httptest.NewTestServer`, `encoding/json/v2`); `go test` fails on them through the `stdversion` vet check.
+- Error messages start with `monerium: `. Handle every error explicitly.
+- Tokens, client secrets and other credentials never appear in errors or logs.
+- Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).
