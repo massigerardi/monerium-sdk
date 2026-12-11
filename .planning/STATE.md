@@ -1,0 +1,84 @@
+---
+gsd_state_version: '1.0'
+status: planning
+progress:
+  total_phases: 5
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-12-11)
+
+**Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
+**Current focus:** Phase 1: Client Foundation & Authentication
+
+## Current Position
+
+Phase: 1 of 5 (Client Foundation & Authentication)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-12-11 — Roadmap created (5 phases, 45/45 v1 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 0
+- Average duration: -
+- Total execution time: 0.0 hours
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+**Recent Trend:**
+- Last 5 plans: -
+- Trend: -
+
+*Updated after each plan completion*
+
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+
+- [Roadmap]: 5 phases (coarse). The research's Profiles and Wallets/IBANs phases are merged, and so are its Sandbox and Release phases. Orders and Webhooks stay separate for focused review.
+- [Roadmap]: HELP-01 (chain helpers) and HELP-02 (IBAN helpers) sit in Phase 1, so Orders (Phase 3) depends only on Phase 1 and runs in parallel with Phase 2.
+- [Roadmap]: QUAL-01 (httptest harness and offline CI) sits in Phase 1, so every later endpoint job reuses one test convention.
+- [Roadmap]: Phases are built with `/factory from-gsd <phase>`, one requirement per job. A phase's jobs wait for all unticked requirements of the phases named in its `Depends on` line.
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- [Phase 1]: Sandbox spot-check still needed: does `/auth/token` need the v2 `Accept` header, and is `AuthStyleInParams` accepted?
+- [Phase 3]: Research recommended. The redeem timestamp format (RFC3339 UTC, seconds zeroed) and order `id` dedupe behaviour are unconfirmed. Don't advertise retry safety in godoc until Phase 5 tests them.
+- [Phase 4]: Research recommended. Open questions: whether the signing input is "minified JSON" or the raw body, the multi-signature separator, and whether retries refresh `webhook-timestamp`. The last one decides the tolerance default (off for v0.1.0).
+- [Phase 5]: Research recommended. The sandbox profile approval flow is needed for the IBAN and order tests. Sandbox findings may require fixes in earlier phases (insert decimal phases if needed).
+
+## Deferred Items
+
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| *(none)* | | | | |
+
+## Session Continuity
+
+Last session: 2026-12-11
+Stopped at: Roadmap created; awaiting approval
+Resume file: None
