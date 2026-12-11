@@ -34,4 +34,14 @@
 // error matches [context.Canceled] or [context.DeadlineExceeded] with
 // [errors.Is]. The *http.Client timeout (30 seconds by default) still
 // applies alongside the context; whichever ends first aborts the call.
+//
+// A response with a status outside 200-299 returns an [*APIError]. Use
+// [errors.As] to read its status code, Monerium's code, status and message,
+// the field errors, the Retry-After delay, the request ID and, for responses
+// that are not JSON such as an HTML gateway page, an excerpt of the raw body.
+// [errors.Is] matches it against [ErrNotFound], [ErrUnauthorized],
+// [ErrRateLimited] and [ErrValidation]. Transport and context failures are
+// not *APIErrors; they match [context.Canceled] or [context.DeadlineExceeded]
+// as described above. The SDK never retries a request, so the caller decides
+// whether to wait for RetryAfter and try again.
 package monerium

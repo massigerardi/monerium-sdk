@@ -1,6 +1,7 @@
 package monerium_test
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -29,4 +30,28 @@ func ExampleWithHTTPClient() {
 	}
 	fmt.Println(client != nil)
 	// Output: true
+}
+
+func ExampleAPIError() {
+	err := fmt.Errorf("create order: %w", &monerium.APIError{
+		StatusCode: http.StatusBadRequest,
+		Code:       400,
+		Status:     "Bad Request",
+		Message:    "Validation failed",
+		Errors:     map[string]string{"amount": "must be positive"},
+		Method:     http.MethodPost,
+		Path:       "/orders",
+	})
+	var apiErr *monerium.APIError
+	if errors.As(err, &apiErr) {
+		fmt.Println(apiErr.StatusCode)
+		fmt.Println("amount:", apiErr.Errors["amount"])
+	}
+	fmt.Println(errors.Is(err, monerium.ErrValidation))
+	fmt.Println(err)
+	// Output:
+	// 400
+	// amount: must be positive
+	// true
+	// create order: monerium: POST /orders: 400 Bad Request: Validation failed
 }
