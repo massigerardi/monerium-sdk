@@ -23,4 +23,15 @@
 // CheckRedirect as given, and never modifies your client. Requests carry the
 // User-Agent monerium-sdk-go/<version>; [WithUserAgent] appends your own
 // product token after it.
+//
+// Every request the client sends carries this header, which selects version 2
+// of the API:
+//
+//	Accept: application/vnd.monerium.api-v2+json
+//
+// Every API method takes a [context.Context] as its first argument.
+// Cancelling it or passing its deadline aborts the call, and the returned
+// error matches [context.Canceled] or [context.DeadlineExceeded] with
+// [errors.Is]. The *http.Client timeout (30 seconds by default) still
+// applies alongside the context; whichever ends first aborts the call.
 package monerium
