@@ -36,4 +36,5 @@ golangci-lint run ./...
 - Error messages start with `monerium: `. Handle every error explicitly.
 - Tokens, client secrets and other credentials never appear in errors or logs.
 - Options never mutate values the caller passes in; copy them instead (for example a `*http.Client`).
+- All HTTP requests go through the request core in `request.go` (`do`, or `send` for requests built elsewhere such as multipart); no other file calls `http.NewRequest*` or `httpClient.Do`, and every API method takes `ctx context.Context` as its first argument.
 - Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).
