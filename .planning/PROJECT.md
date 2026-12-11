@@ -2,11 +2,11 @@
 
 ## What This Is
 
-A public, idiomatic Go SDK for the Monerium v2 API, published as `github.com/massigerardi/monerium-sdk`. It lets a Go backend acting as a Monerium partner (OAuth2 `client_credentials`, whitelabel) do everything the API offers: profiles, linked addresses, IBANs, orders (issue and redeem), balances, tokens and webhooks. It also gives callers helpers to build signature messages and to receive webhooks safely. Ambulando's backend is the first consumer, and the module is open-source for anyone else who needs Monerium in Go.
+A public, idiomatic Go SDK for the Monerium v2 API, published as `github.com/massigerardi/monerium-sdk`. It lets a Go backend, acting as a Monerium partner (OAuth2 `client_credentials`) or on behalf of users who approved it through Monerium's authorization-code flow, do everything the API offers: profiles, linked addresses, IBANs, orders (issue and redeem), balances, tokens and webhooks. It also gives callers helpers to build signature messages and to receive webhooks safely. The first consumer is the blinx/Ambulando backend: users approve blinx to access their Monerium account and do their KYC inside that flow. The module is open-source for anyone else who needs Monerium in Go.
 
 ## Core Value
 
-A Go backend can authenticate with client credentials and move money end to end through Monerium: link an address, get an IBAN, place and track orders. Every request and response is correctly typed, and it works against both sandbox and production.
+A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium: link an address, get an IBAN, place and track orders. Every request and response is correctly typed, and it works against both sandbox and production.
 
 ## Requirements
 
@@ -16,13 +16,14 @@ A Go backend can authenticate with client credentials and move money end to end 
 
 ### Active
 
-- [ ] Client construction with functional options: environment (sandbox `api.monerium.dev` / production `api.monerium.app`), custom `*http.Client`, base URL override, user agent
+- [ ] Client construction `NewClient(env, opts...)`: the environment (sandbox `api.monerium.dev`, production `api.monerium.app`, or a custom base URL) is a required argument; options set the custom `*http.Client` and user agent
 - [ ] OAuth2 `client_credentials` auth with automatic token caching and refresh (via `golang.org/x/oauth2`)
+- [ ] OAuth2 authorization code + PKCE: authorize URL, code exchange, per-user clients that auto-refresh and report refreshed tokens for the caller to persist
 - [ ] Pluggable token source so callers can supply tokens obtained elsewhere
 - [ ] Full Monerium v2 API coverage: profiles, addresses, IBANs, orders, balances, tokens, signatures, webhook subscriptions, plus any other v2 resources found during research
 - [ ] Typed request/response models with correct JSON mapping and v2 versioned `Accept` headers
 - [ ] Typed API errors (status, code, message, validation details) that callers can inspect with `errors.As`
-- [ ] Pagination helpers for list endpoints
+- [ ] List endpoints take typed filter options and return complete typed lists (the v2 API has no pagination)
 - [ ] `context.Context` on every call
 - [ ] Signature message builders for linking addresses and placing redeem orders (the library builds the exact message; the caller signs)
 - [ ] Webhook receiving: signature verification, typed event parsing, and an `http.Handler` helper
@@ -33,7 +34,10 @@ A Go backend can authenticate with client credentials and move money end to end 
 
 ### Out of Scope
 
-- Authorization-code + PKCE flow (users connect their own Monerium accounts) — not needed by our backend in v1; the pluggable token source covers it for now, and a built-in flow is deferred to v2
+- Swap endpoints — a sandbox-only preview whose contract has already changed once
+- Automatic retries of POST requests — no idempotency key, so a retry risks double payouts
+- Polling helpers — Monerium recommends webhooks
+- Typed KYC-reliance `details` payloads — users do KYC inside Monerium's own flow; raw JSON passthrough for now (v2)
 - Signing inside the SDK (private keys, go-ethereum dependency) — keeps the core dependency-free and keys out of the library; callers sign the message we build
 - Frontend/browser SDK concerns — the official JS SDK covers that
 - WebSocket order streams — webhooks are the v2 push mechanism
@@ -42,7 +46,8 @@ A Go backend can authenticate with client credentials and move money end to end 
 
 - Monerium is a licensed EMI that issues e-money tokens (EURe, GBPe, USDe, ISKe) on several chains and links them to IBANs. There is an official JS/TS SDK (`@monerium/sdk`) but no official Go SDK; it is the reference for API parity.
 - Environments: sandbox (`api.monerium.dev`) for development and integration tests, and production (`api.monerium.app`).
-- First consumer: Ambulando's backend, acting as a partner with client credentials.
+- First consumer: the blinx/Ambulando backend. Users approve blinx through Monerium's authorization-code flow and do their KYC there; partner-level calls such as webhooks use client credentials.
+- Research (2026-12-11, `.planning/research/`): no maintained Go v2 SDK exists, since `monerium/go-sdk` is v1 and abandoned. Key risks: the exact signature message, `POST /orders` returning 202 without an id, enum renames, and webhook verification.
 - Repo is greenfield: only a LICENSE and an initial commit.
 
 ## Constraints
@@ -59,7 +64,11 @@ A Go backend can authenticate with client credentials and move money end to end 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Build phases with the `/factory` skill | The user wants the spec → build → review → approve loop with its review lenses | — Pending |
-| Only `client_credentials` built in for v1 | It's the only flow our backend uses; a pluggable token source keeps other flows possible | — Pending |
+| Auth code + PKCE and `client_credentials` both in v1 | Users approve blinx via the auth-code flow (where they do KYC); partner calls use client credentials. Changed from "client creds only" during requirements | — Pending |
+| Caller persists tokens, SDK refreshes | Keeps storage out of the library; a refresh callback lets the caller save the new token | — Pending |
+| Environment is a required `NewClient` argument | A money-moving library must not silently default to production or sandbox | — Pending |
+| No pagination helpers; no POST retries | The v2 API has no pagination; POST has no idempotency key | — Pending |
+| Sandbox tests in a nested module with go-ethereum | Real signing for integration tests without polluting the root go.mod | — Pending |
 | Caller signs; the SDK only builds messages | No go-ethereum dependency, and keys stay out of the library | — Pending |
 | Allow `golang.org/x/oauth2` | Proven token caching and refresh instead of a hand-rolled version | — Pending |
 | Webhooks: CRUD, verification and typed events | Receiving webhooks safely is where integrations most often go wrong | — Pending |
@@ -83,4 +92,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-11 after initialization*
+*Last updated: 2026-12-11 after requirements definition*
