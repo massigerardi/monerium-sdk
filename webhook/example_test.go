@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/massigerardi/monerium-sdk"
 	"github.com/massigerardi/monerium-sdk/webhook"
 )
 
@@ -28,4 +29,32 @@ func ExampleVerifier_Verify() {
 	}
 	fmt.Println("verified")
 	// Output: verified
+}
+
+func ExampleParse() {
+	// In a handler these are r.Header and the raw bytes of r.Body, after
+	// Verify accepted them.
+	header := http.Header{}
+	header.Set("webhook-id", "msg_2b4Yy9sT0bLzX8kZr1PqRwNm")
+	body := []byte(`{"type":"order.updated","timestamp":"2024-07-12T12:05:01Z",` +
+		`"data":{"id":"96cb9a1c-4058-11ef-b0e6-4a2b9a5e8f10","kind":"redeem","amount":"1.23","state":"processed"}}`)
+	event, err := webhook.Parse(header, body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(event.ID, event.Type)
+	switch event.Type {
+	case monerium.WebhookEventOrderCreated, monerium.WebhookEventOrderUpdated:
+		order, err := event.Order()
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(order.ID, order.State)
+	default:
+		// Event types without an accessor: read event.Data directly.
+		fmt.Println("unhandled", event.Type)
+	}
+	// Output:
+	// msg_2b4Yy9sT0bLzX8kZr1PqRwNm order.updated
+	// 96cb9a1c-4058-11ef-b0e6-4a2b9a5e8f10 processed
 }
