@@ -16,6 +16,10 @@ import (
 // echoedSecret is a client secret whose query-escaped form differs from it.
 const echoedSecret = "s3cr3t+/="
 
+// testRedirectURL is the redirect URL of the credentials whose formatting is
+// tested.
+const testRedirectURL = "https://app.example.com/cb"
+
 // assertRedacted checks that text shows the redacted credentials of id and
 // does not contain secret.
 func assertRedacted(t *testing.T, name, text, id, secret string) {
@@ -37,7 +41,7 @@ func assertNoSecret(t *testing.T, texts map[string]string) {
 }
 
 func TestSecretCredentialsFormatting(t *testing.T) {
-	creds := Credentials{ClientID: "id-123", ClientSecret: "s3cr3t-value"}
+	creds := Credentials{ClientID: "id-123", ClientSecret: "s3cr3t-value", RedirectURL: testRedirectURL}
 	formatted := map[string]string{
 		"%v":         fmt.Sprintf("%v", creds),
 		"%+v":        fmt.Sprintf("%+v", creds),
@@ -51,14 +55,15 @@ func TestSecretCredentialsFormatting(t *testing.T) {
 	}
 	for name, text := range formatted {
 		assertRedacted(t, name, text, "id-123", "s3cr3t-value")
+		assertRedacted(t, name, text, testRedirectURL, "s3cr3t-value")
 	}
-	if want := "{ClientID:id-123 ClientSecret:[REDACTED]}"; formatted["%+v"] != want {
+	if want := "{ClientID:id-123 ClientSecret:[REDACTED] RedirectURL:" + testRedirectURL + "}"; formatted["%+v"] != want {
 		t.Errorf("%%+v = %q, want %q", formatted["%+v"], want)
 	}
 }
 
 func TestSecretCredentialsLogging(t *testing.T) {
-	creds := Credentials{ClientID: "id-123", ClientSecret: "s3cr3t-value"}
+	creds := Credentials{ClientID: "id-123", ClientSecret: "s3cr3t-value", RedirectURL: testRedirectURL}
 	handlers := map[string]func(*bytes.Buffer) slog.Handler{
 		"text": func(b *bytes.Buffer) slog.Handler { return slog.NewTextHandler(b, nil) },
 		"json": func(b *bytes.Buffer) slog.Handler { return slog.NewJSONHandler(b, nil) },
@@ -67,6 +72,7 @@ func TestSecretCredentialsLogging(t *testing.T) {
 		var buf bytes.Buffer
 		slog.New(newHandler(&buf)).Info("auth", slog.Any("credentials", creds))
 		assertRedacted(t, name+" log", buf.String(), "id-123", "s3cr3t-value")
+		assertRedacted(t, name+" log", buf.String(), testRedirectURL, "s3cr3t-value")
 	}
 }
 

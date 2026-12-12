@@ -17,19 +17,40 @@ const redacted = "[REDACTED]"
 // String returns c with the client secret replaced by [REDACTED], so %v,
 // %+v, %s and %q never print it.
 func (c Credentials) String() string {
-	return "{ClientID:" + c.ClientID + " ClientSecret:" + redacted + "}"
+	return "{ClientID:" + c.ClientID + " ClientSecret:" + redacted + " RedirectURL:" + c.RedirectURL + "}"
 }
 
 // GoString returns c as Go syntax with the client secret replaced by
 // [REDACTED], so %#v never prints it.
 func (c Credentials) GoString() string {
-	return fmt.Sprintf("monerium.Credentials{ClientID:%q, ClientSecret:%q}", c.ClientID, redacted)
+	return fmt.Sprintf("monerium.Credentials{ClientID:%q, ClientSecret:%q, RedirectURL:%q}",
+		c.ClientID, redacted, c.RedirectURL)
 }
 
 // LogValue implements [slog.LogValuer]. It logs c as a group with the client
 // secret replaced by [REDACTED].
 func (c Credentials) LogValue() slog.Value {
-	return slog.GroupValue(slog.String("ClientID", c.ClientID), slog.String("ClientSecret", redacted))
+	return slog.GroupValue(slog.String("ClientID", c.ClientID), slog.String("ClientSecret", redacted),
+		slog.String("RedirectURL", c.RedirectURL))
+}
+
+// String returns r with the PKCE verifier replaced by [REDACTED], so %v,
+// %+v, %s and %q never print it.
+func (r AuthCodeRequest) String() string {
+	return "{URL:" + r.URL + " State:" + r.State + " Verifier:" + redacted + "}"
+}
+
+// GoString returns r as Go syntax with the PKCE verifier replaced by
+// [REDACTED], so %#v never prints it.
+func (r AuthCodeRequest) GoString() string {
+	return fmt.Sprintf("monerium.AuthCodeRequest{URL:%q, State:%q, Verifier:%q}", r.URL, r.State, redacted)
+}
+
+// LogValue implements [slog.LogValuer]. It logs r as a group with the PKCE
+// verifier replaced by [REDACTED].
+func (r AuthCodeRequest) LogValue() slog.Value {
+	return slog.GroupValue(slog.String("URL", r.URL), slog.String("State", r.State),
+		slog.String("Verifier", redacted))
 }
 
 // redactingTokenSource is a token source whose token-endpoint errors never

@@ -23,6 +23,10 @@ type Credentials struct {
 	ClientID string
 	// ClientSecret is the partner's OAuth2 client secret.
 	ClientSecret string
+	// RedirectURL is the redirect URI registered with Monerium for the
+	// authorization-code flow. It is required by [Client.AuthCodeURL] and
+	// may be empty otherwise.
+	RedirectURL string
 }
 
 // WithCredentials makes the client authenticate as a partner with the
