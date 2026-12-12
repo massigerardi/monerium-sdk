@@ -153,9 +153,11 @@
 // waits for a Safe/multisig signature. Any 2xx is a placed order and never
 // an error: when its body does not decode, the result's DecodeError is set
 // and Order is nil. The POST is never retried, so after a failure look the
-// order up by its ID before placing it again. The builders validate
-// nothing, so validate the amount, address and IBAN before showing the
-// message to the user for signing.
+// order up by its ID before placing it again. [Client.ListOrders] lists
+// orders, optionally filtered with [ListOrdersOptions] by address,
+// transaction hash, profile, memo and state, and [Client.GetOrder] gets one
+// by ID. The builders validate nothing, so validate the amount, address and
+// IBAN before showing the message to the user for signing.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
