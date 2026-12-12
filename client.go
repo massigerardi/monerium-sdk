@@ -40,10 +40,11 @@ func NewClient(env Environment, opts ...Option) (*Client, error) {
 	if err := applyOptions(&cfg, opts); err != nil {
 		return nil, err
 	}
+	tokenURL := baseURL + tokenPath
 	return &Client{
 		baseURL:    baseURL,
-		tokenURL:   baseURL + tokenPath,
-		httpClient: resolveHTTPClient(cfg.httpClient),
+		tokenURL:   tokenURL,
+		httpClient: authenticateHTTPClient(resolveHTTPClient(cfg.httpClient), cfg.credentials, tokenURL),
 		userAgent:  resolveUserAgent(cfg.userAgent),
 	}, nil
 }
@@ -55,6 +56,15 @@ func resolveHTTPClient(configured *http.Client) *http.Client {
 		return configured
 	}
 	return &http.Client{Timeout: defaultTimeout}
+}
+
+// authenticateHTTPClient returns base unchanged when no credentials are
+// configured, and otherwise a copy of base that authenticates as the partner.
+func authenticateHTTPClient(base *http.Client, credentials Credentials, tokenURL string) *http.Client {
+	if credentials == (Credentials{}) {
+		return base
+	}
+	return newPartnerHTTPClient(base, credentials, tokenURL)
 }
 
 // resolveUserAgent returns the SDK token, followed by custom if it is set.

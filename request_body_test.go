@@ -50,6 +50,23 @@ func TestNewRequestRejectsUnencodableBody(t *testing.T) {
 	}
 }
 
+func TestNewRequestRejectsPathWithoutLeadingSlash(t *testing.T) {
+	srv, captured := startCaptureServer(t, http.StatusOK, "{}")
+	client := newServerClient(t, srv.URL)
+	if _, err := client.newRequest(t.Context(), http.MethodGet, "orders", nil, nil); err == nil ||
+		!strings.HasPrefix(err.Error(), "monerium: ") {
+		t.Errorf("newRequest error = %v, want one starting with %q", err, "monerium: ")
+	}
+	if err := client.do(t.Context(), http.MethodGet, "orders", nil, nil, nil); err == nil {
+		t.Error("do error = nil, want an error")
+	}
+	select {
+	case got := <-captured:
+		t.Errorf("server received %s %s, want no request", got.method, got.url)
+	default:
+	}
+}
+
 func TestDoSendsMethodPathAndQuery(t *testing.T) {
 	srv, captured := startCaptureServer(t, http.StatusOK, "{}")
 	client := newServerClient(t, srv.URL)

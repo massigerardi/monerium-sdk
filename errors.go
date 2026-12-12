@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"golang.org/x/oauth2"
 )
 
 const (
@@ -59,6 +61,10 @@ type APIError struct {
 	// error, such as an HTML page or plain text. It is empty when the body
 	// was empty or decoded as JSON.
 	Body string
+
+	// cause is the error the response was reported through, such as an
+	// *oauth2.RetrieveError from the token endpoint, or nil.
+	cause error
 }
 
 // errorBody is the JSON shape of a Monerium error response.
@@ -97,6 +103,13 @@ func (e *APIError) Is(target error) bool {
 	return false
 }
 
+// Unwrap returns the underlying error for a token-endpoint failure, an
+// *oauth2.RetrieveError, so [errors.As] can reach it. It returns nil for
+// other responses.
+func (e *APIError) Unwrap() error {
+	return e.cause
+}
+
 // statusText returns Status, or the standard text for StatusCode when the
 // body carried no status.
 func (e *APIError) statusText() string {
@@ -112,6 +125,16 @@ func (e *APIError) statusText() string {
 // *APIError built from what was read.
 func newAPIError(resp *http.Response) error {
 	data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
+	apiErr := newAPIErrorFromBody(resp, data)
+	if readErr != nil {
+		return fmt.Errorf("%w: read body: %w", apiErr, readErr)
+	}
+	return apiErr
+}
+
+// newAPIErrorFromBody builds the error for a non-2xx response from its
+// status, headers, request and data, its already-read body.
+func newAPIErrorFromBody(resp *http.Response, data []byte) *APIError {
 	apiErr := &APIError{
 		StatusCode: resp.StatusCode,
 		RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After")),
@@ -120,9 +143,19 @@ func newAPIError(resp *http.Response) error {
 		RequestID:  resp.Header.Get("X-Request-Id"),
 	}
 	apiErr.setBody(data)
-	if readErr != nil {
-		return fmt.Errorf("%w: read body: %w", apiErr, readErr)
+	return apiErr
+}
+
+// newTokenAPIError returns the *APIError for the token-endpoint response
+// in err, keeping err's *oauth2.RetrieveError as its cause. It returns nil
+// when err holds no *oauth2.RetrieveError with a response.
+func newTokenAPIError(err error) *APIError {
+	var retrieveErr *oauth2.RetrieveError
+	if !errors.As(err, &retrieveErr) || retrieveErr.Response == nil {
+		return nil
 	}
+	apiErr := newAPIErrorFromBody(retrieveErr.Response, retrieveErr.Body)
+	apiErr.cause = retrieveErr
 	return apiErr
 }
 

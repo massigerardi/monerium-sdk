@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 )
 
 const (
@@ -45,8 +46,12 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 }
 
 // newRequest builds a request for path under the base URL, bound to ctx.
-// A non-nil body is sent as JSON.
+// A non-nil body is sent as JSON. path must start with "/", so the request
+// can never go to a host other than the base URL's.
 func (c *Client) newRequest(ctx context.Context, method, path string, query url.Values, body any) (*http.Request, error) {
+	if !strings.HasPrefix(path, "/") {
+		return nil, fmt.Errorf("monerium: %s %s: path does not start with /", method, path)
+	}
 	requestURL := c.baseURL + path
 	if encoded := query.Encode(); encoded != "" {
 		requestURL += "?" + encoded
@@ -66,13 +71,18 @@ func (c *Client) newRequest(ctx context.Context, method, path string, query url.
 }
 
 // send sets the v2 Accept and the User-Agent headers on req and sends it
-// once. Transport errors carry the method and path, never the query string.
+// once. A failed token request returns an *APIError for the token response.
+// Transport errors carry the method and path, never the query string.
 func (c *Client) send(req *http.Request) (*http.Response, error) {
 	req.Header.Set("Accept", acceptHeaderV2)
 	req.Header.Set("User-Agent", c.userAgent)
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("monerium: %s %s: %w", req.Method, req.URL.Path, unwrapURLError(err))
+		cause := unwrapURLError(err)
+		if apiErr := newTokenAPIError(cause); apiErr != nil {
+			return nil, apiErr
+		}
+		return nil, fmt.Errorf("monerium: %s %s: %w", req.Method, req.URL.Path, cause)
 	}
 	return resp, nil
 }
@@ -89,12 +99,14 @@ func encodeBody(body any) (io.Reader, error) {
 	return bytes.NewReader(encoded), nil
 }
 
-// unwrapURLError returns the cause of a *url.Error, whose own text repeats
-// the full URL including the query string, and any other error unchanged.
+// unwrapURLError returns the cause beneath every *url.Error in err, whose
+// own text repeats the full URL including the query string, and any other
+// error unchanged. Token requests nest a second *url.Error, for example one
+// naming the Location of a refused redirect.
 func unwrapURLError(err error) error {
 	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
-		return urlErr.Err
+	for errors.As(err, &urlErr) {
+		err = urlErr.Err
 	}
 	return err
 }
