@@ -29,7 +29,7 @@ const (
 	IBANRequestPending IBANRequestOutcome = "pending"
 	// IBANRequestNotModified means Monerium answered 304 Not Modified: the
 	// profile already has an IBAN, so move it to another address or chain
-	// instead of requesting a new one.
+	// with [Client.MoveIBAN] instead of requesting a new one.
 	IBANRequestNotModified IBANRequestOutcome = "notModified"
 )
 
