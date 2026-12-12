@@ -181,6 +181,26 @@ func ExampleChain_SandboxEquivalent() {
 	// Output: sepolia true
 }
 
+func ExampleNormalizeIBAN() {
+	iban := monerium.NormalizeIBAN("ee12 7310 1381 5551 2606 6826 02")
+	fmt.Println(iban)
+	// Output: EE127310138155512606682602
+}
+
+func ExampleIBAN_Short() {
+	iban := monerium.NormalizeIBAN("ee12 7310 1381 5551 2606 6826 02")
+	fmt.Println(iban.Short())
+	// Output: EE12...2602
+}
+
+func ExampleIBAN_Valid() {
+	fmt.Println(monerium.NormalizeIBAN("gb82 west 1234 5698 7654 32").Valid())
+	fmt.Println(monerium.IBAN("GB83WEST12345698765432").Valid())
+	// Output:
+	// true
+	// false
+}
+
 func ExampleAPIError() {
 	err := fmt.Errorf("create order: %w", &monerium.APIError{
 		StatusCode: http.StatusBadRequest,

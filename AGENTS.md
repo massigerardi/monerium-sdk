@@ -43,4 +43,5 @@ golangci-lint run ./...
 - Non-2xx responses become `*APIError` through `newAPIError` in `errors.go`; code that calls `send` directly must use it too. Only HTTP responses produce `*APIError`; transport and context failures stay wrapped errors.
 - Money fields use `Amount` (never `float32`/`float64`, `json.Number` or `strconv.ParseFloat`). Every API enum is an open `type X string` with doc-commented constants: no `iota`, no custom unmarshal that rejects unknown values, and no `DisallowUnknownFields`.
 - Chains are sent exactly as the caller gives them; SDK code never calls the chain helpers (`ChainFromID`, `ProductionEquivalent`, `SandboxEquivalent`).
+- IBAN values the SDK sends (request bodies, URL paths, signature messages) are `IBAN` values passed through `NormalizeIBAN`, and the short form comes only from `IBAN.Short`. IBAN logic lives in `iban.go` and is never re-implemented elsewhere.
 - Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).
