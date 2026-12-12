@@ -63,7 +63,7 @@
 
 ### Helpers
 
-- [ ] **HELP-01**: Developer can map chain IDs to chain names and sandbox chains to production chains through explicit helper calls. The SDK never rewrites chains silently.
+- [x] **HELP-01**: Developer can map chain IDs to chain names and sandbox chains to production chains through explicit helper calls. The SDK never rewrites chains silently.
 - [ ] **HELP-02**: Developer can normalize IBANs and produce the shortened form (e.g. `EE12...2602`).
 - [ ] **HELP-03**: Developer can use a public `moneriumtest` fake server package to test their own code against Monerium-shaped responses.
 
@@ -138,7 +138,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HOOK-04 | Phase 4 | Pending |
 | HOOK-05 | Phase 4 | Pending |
 | HOOK-06 | Phase 4 | Pending |
-| HELP-01 | Phase 1 | Pending |
+| HELP-01 | Phase 1 | Complete |
 | HELP-02 | Phase 1 | Pending |
 | HELP-03 | Phase 5 | Pending |
 | QUAL-01 | Phase 1 | Pending |
