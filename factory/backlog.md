@@ -10,8 +10,8 @@ are ticked in `.planning/REQUIREMENTS.md`, and checks it off with its job id.
 - [x] CORE-05: Amounts are a string-backed `Amount` type (never `float64`). Enums (chain, currency, profile/order/IBAN states) are open string types that decode unknown values without error. [phase 1] (after CORE-01) → 005-amount-open-enums
 - [x] CORE-06: The SDK never automatically retries requests. Tokens and secrets never appear in logs, `%+v` output or error strings. [phase 1] (after AUTH-01) → 007-no-retries-no-secrets
 - [x] AUTH-01: Developer can authenticate as a partner via OAuth2 `client_credentials`, with automatic token caching and refresh (`AuthStyleInParams`, background-context token source). [phase 1] (after CORE-03, CORE-04) → 006-partner-client-credentials
-- [ ] AUTH-02: Developer can build an authorization URL with PKCE (S256) and state, including optional wallet-linking parameters (address, signature, chain). [phase 1] (after CORE-01)
-- [ ] AUTH-03: Developer can exchange an authorization code plus PKCE verifier for user tokens (access and refresh token). [phase 1] (after AUTH-02, CORE-04)
+- [x] AUTH-02: Developer can build an authorization URL with PKCE (S256) and state, including optional wallet-linking parameters (address, signature, chain). [phase 1] (after CORE-01) → 008-authorization-url-pkce
+- [x] AUTH-03: Developer can exchange an authorization code plus PKCE verifier for user tokens (access and refresh token). [phase 1] (after AUTH-02, CORE-04) → 009-auth-code-exchange
 - [ ] AUTH-04: Developer can get a per-user client from a stored token. It refreshes automatically and reports each refreshed token through a callback so the caller can persist it. [phase 1] (after AUTH-03)
 - [ ] AUTH-05: Developer can plug in any `oauth2.TokenSource` instead of the built-in flows. [phase 1] (after CORE-03)
 - [ ] AUTH-06: Developer can read the auth context (`GET /auth/context`) to see the authenticated user or partner and the profiles it can access. [phase 1] (after AUTH-01)
