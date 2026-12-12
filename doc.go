@@ -156,8 +156,11 @@
 // order up by its ID before placing it again. [Client.ListOrders] lists
 // orders, optionally filtered with [ListOrdersOptions] by address,
 // transaction hash, profile, memo and state, and [Client.GetOrder] gets one
-// by ID. The builders validate nothing, so validate the amount, address and
-// IBAN before showing the message to the user for signing.
+// by ID. [Client.ListOrderPayments] lists the payments Monerium processed for
+// an order, such as the SEPA payout of a redeem order and any refund, with
+// their references for reconciliation. The builders validate nothing, so
+// validate the amount, address and IBAN before showing the message to the
+// user for signing.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
