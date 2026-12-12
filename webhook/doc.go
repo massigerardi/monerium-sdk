@@ -68,4 +68,8 @@
 //
 // An event type the SDK does not know is not an error: Parse returns it as an
 // Event with that Type and the raw [Event.Data], so keep a default branch.
+//
+// Tests can build signed deliveries with [Sign]: it returns the
+// webhook-signature header value for a secret, webhook-id, timestamp and
+// body, which a [Verifier] or [Handler] built from the same secret accepts.
 package webhook

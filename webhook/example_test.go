@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -32,6 +33,31 @@ func ExampleVerifier_Verify() {
 	}
 	fmt.Println("verified")
 	// Output: verified
+}
+
+func ExampleSign() {
+	// In a test, sign the delivery with the same secret the verifier uses.
+	secret := "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+	id := "msg_p5jXN8AQM9LWM0D4loKWxJek"
+	timestamp := time.Unix(1614265330, 0)
+	body := []byte(`{"test": 2432232314}`)
+	signature, err := webhook.Sign(secret, id, timestamp, body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	header := http.Header{}
+	header.Set("webhook-id", id)
+	header.Set("webhook-timestamp", strconv.FormatInt(timestamp.Unix(), 10))
+	header.Set("webhook-signature", signature)
+	verifier, err := webhook.NewVerifier(secret)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(signature)
+	fmt.Println(verifier.Verify(header, body))
+	// Output:
+	// v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=
+	// <nil>
 }
 
 func ExampleParse() {
