@@ -78,3 +78,22 @@ func ExampleClient_GetBalances() {
 		fmt.Println(balance.Currency, balance.Amount)
 	}
 }
+
+func ExampleClient_ListTokens() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	tokens, err := client.ListTokens(context.Background())
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Chain, token.Symbol, token.Address, token.Decimals)
+	}
+}
