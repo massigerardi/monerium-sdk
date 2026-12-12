@@ -53,6 +53,24 @@ func (r AuthCodeRequest) LogValue() slog.Value {
 		slog.String("Verifier", redacted))
 }
 
+// String returns r with the Sumsub token replaced by [REDACTED], so %v,
+// %+v, %s and %q never print it.
+func (r ShareProfileKYCRequest) String() string {
+	return "{Kind:" + string(r.Kind) + " Token:" + redacted + "}"
+}
+
+// GoString returns r as Go syntax with the Sumsub token replaced by
+// [REDACTED], so %#v never prints it.
+func (r ShareProfileKYCRequest) GoString() string {
+	return fmt.Sprintf("monerium.ShareProfileKYCRequest{Kind:%q, Token:%q}", r.Kind, redacted)
+}
+
+// LogValue implements [slog.LogValuer]. It logs r as a group with the Sumsub
+// token replaced by [REDACTED].
+func (r ShareProfileKYCRequest) LogValue() slog.Value {
+	return slog.GroupValue(slog.String("Kind", string(r.Kind)), slog.String("Token", redacted))
+}
+
 // redactingTokenSource is a token source whose token-endpoint errors never
 // contain the client secret or the token request that carried it.
 type redactingTokenSource struct {

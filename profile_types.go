@@ -44,13 +44,16 @@ const (
 type VerificationKind string
 
 const (
-	// VerificationKindIDDocument checks an identity document. Personal profiles only.
+	// VerificationKindIDDocument checks an identity document. Personal
+	// profiles, and the people of a corporate profile when submitted with a
+	// PersonID ([VerificationUpdate]).
 	VerificationKindIDDocument VerificationKind = "idDocument"
 	// VerificationKindFacialSimilarity checks the person's face against the
 	// identity document. Personal profiles only.
 	VerificationKindFacialSimilarity VerificationKind = "facialSimilarity"
 	// VerificationKindProofOfResidency checks the person's address. Personal
-	// profiles only.
+	// profiles, and the people of a corporate profile when submitted with a
+	// PersonID ([VerificationUpdate]).
 	VerificationKindProofOfResidency VerificationKind = "proofOfResidency"
 	// VerificationKindSourceOfFunds checks where the funds come from. Personal
 	// and corporate profiles.
@@ -73,6 +76,42 @@ const (
 	// VerificationKindPowerOfAttorney checks that the representatives may act
 	// for the company. Corporate profiles only.
 	VerificationKindPowerOfAttorney VerificationKind = "powerOfAttorney"
+)
+
+// DocumentKind is what a [VerificationDocument] is. The set is open: the
+// SDK sends any value as given, and kinds Monerium adds later work without
+// an SDK update. The constants reflect the values observed on 2026-12-12.
+type DocumentKind string
+
+const (
+	// DocumentKindPassport is a passport.
+	DocumentKindPassport DocumentKind = "passport"
+	// DocumentKindNationalIdentityCard is a national identity card.
+	DocumentKindNationalIdentityCard DocumentKind = "nationalIdentityCard"
+	// DocumentKindDrivingLicense is a driving license.
+	DocumentKindDrivingLicense DocumentKind = "drivingLicense"
+	// DocumentKindResidencePermit is a residence permit.
+	DocumentKindResidencePermit DocumentKind = "residencePermit"
+	// DocumentKindProofOfResidency proves an address, such as a utility bill.
+	DocumentKindProofOfResidency DocumentKind = "proofOfResidency"
+	// DocumentKindSourceOfFunds shows where the funds come from.
+	DocumentKindSourceOfFunds DocumentKind = "sourceOfFunds"
+	// DocumentKindCompanyFilePDF is a company document as a PDF.
+	DocumentKindCompanyFilePDF DocumentKind = "companyFilePDF"
+	// DocumentKindOther is any other document.
+	DocumentKindOther DocumentKind = "other"
+)
+
+// DocumentSide is the side of a document a [VerificationDocument] shows.
+// The set is open: the SDK sends any value as given. The constants reflect
+// the values observed on 2026-12-12.
+type DocumentSide string
+
+const (
+	// DocumentSideFront is the front of the document.
+	DocumentSideFront DocumentSide = "front"
+	// DocumentSideBack is the back of the document.
+	DocumentSideBack DocumentSide = "back"
 )
 
 // ProfileReasonCode is why a profile is in its state, for example why it
