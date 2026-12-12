@@ -6,6 +6,7 @@
 
 - Repo root: package `monerium`, the SDK itself (`doc.go` holds the package overview).
 - `webhook/`: package `webhook`, receiving Monerium webhooks (`doc.go` holds its overview). It may import the root package; the root package never imports it.
+- `examples/`: runnable `main` programs for the main flows (`link-address`, `redeem-order`, `webhook-receiver`). They use the sandbox only, import only the SDK and the stdlib, and each has a `main_test.go` that drives its flow against `httptest`.
 - `.planning/`: the GSD plan (project, requirements, roadmap, research). Do not edit it by hand.
 
 ## Setup
@@ -60,7 +61,7 @@ docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
 - Webhook events are parsed only in `webhook/` (`webhook.Parse`). Its accessors decode `data` into the root models (`monerium.Order`, `monerium.Profile`, `monerium.IBANDetails`) and never copy them, and an unknown event type is never an error: it comes back as an `Event` with raw `Data`.
 - `webhook.Handler` reads the body once through `http.MaxBytesReader` (`MaxBodyBytes`), runs `Verify` before `Parse` on the same bytes, calls the caller's function synchronously with `r.Context()` and never with a `go` statement, answers `subscription.created` with 200 without calling that function, and its error responses carry only the status text.
 - `webhook.Handler`'s optional `DedupStore` (`WithDedupStore`) is consulted only after `Verify` and `Parse` succeed and never for `subscription.created`; `Mark` runs only after the caller's function returns nil, and store errors answer 500. With a store set, `Handler` answers 401 to a `webhook-timestamp` that is not all digits even when tolerance is off, so a `.` moved between `webhook-id` and `webhook-timestamp` cannot give a replay a new dedup key; docs never promise one call per `webhook-id`, because concurrent deliveries or a failed `Mark` call the function again. Timestamp tolerance lives only in `Verifier.Verify`, is off unless `WithTolerance` is set, accepts only an all-digit `webhook-timestamp`, and every rejection wraps `ErrInvalidSignature`.
-- Every exported symbol has a doc comment. Examples live in `example_test.go` and, per API area, `example_<area>_test.go` files such as `example_profiles_test.go` (package `monerium_test`), and in `webhook/example_test.go` (package `webhook_test`).
+- Every exported symbol has a doc comment. Examples live in `example_test.go` and, per API area, `example_<area>_test.go` files such as `example_profiles_test.go` (package `monerium_test`), and in `webhook/example_test.go` (package `webhook_test`). Runnable programs for the main flows live in `examples/<flow>/main.go` next to these `Example` functions; they keep flag and environment parsing in `main`, read credentials only from environment variables and never print them.
 
 ## Testing
 
