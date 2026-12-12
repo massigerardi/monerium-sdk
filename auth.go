@@ -54,7 +54,8 @@ func newPartnerHTTPClient(base *http.Client, credentials Credentials, tokenURL s
 		AuthStyle:    oauth2.AuthStyleInParams,
 	}
 	tokenContext := context.WithValue(context.Background(), oauth2.HTTPClient, withSameOriginRedirects(base))
-	return newAuthorizedHTTPClient(base, config.TokenSource(tokenContext))
+	source := redactingTokenSource{source: config.TokenSource(tokenContext), secret: credentials.ClientSecret}
+	return newAuthorizedHTTPClient(base, source)
 }
 
 // newAuthorizedHTTPClient returns a copy of base whose transport adds a
