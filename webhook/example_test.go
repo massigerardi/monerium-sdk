@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync"
+	"time"
 
 	"github.com/massigerardi/monerium-sdk"
 	"github.com/massigerardi/monerium-sdk/webhook"
@@ -67,8 +69,8 @@ func ExampleHandler() {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/monerium/webhooks", webhook.Handler(verifier, func(ctx context.Context, event *webhook.Event) error {
-		// Monerium retries a delivery with the same event.ID, so dedup on
-		// it. Returning an error answers 500, which makes Monerium retry.
+		// Monerium retries with the same event.ID; see WithDedupStore.
+		// Returning an error answers 500, which makes Monerium retry.
 		switch event.Type {
 		case monerium.WebhookEventOrderCreated, monerium.WebhookEventOrderUpdated:
 			order, err := event.Order()
@@ -81,6 +83,46 @@ func ExampleHandler() {
 		}
 		return nil
 	}))
+	// Serve mux with your HTTP server, for example
+	// http.ListenAndServe(":8080", mux).
+}
+
+// memoryStore is a webhook.DedupStore that keeps IDs in memory. Production
+// code should use persistent storage that keeps IDs at least as long as the
+// tolerance window.
+type memoryStore struct {
+	mu  sync.Mutex
+	ids map[string]bool
+}
+
+func (s *memoryStore) Seen(_ context.Context, id string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ids[id], nil
+}
+
+func (s *memoryStore) Mark(_ context.Context, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ids[id] = true
+	return nil
+}
+
+func ExampleWithDedupStore() {
+	// Reject deliveries whose webhook-timestamp is more than 5 minutes off.
+	verifier, err := webhook.NewVerifier("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw", webhook.WithTolerance(5*time.Minute))
+	if err != nil {
+		log.Fatal(err)
+	}
+	store := &memoryStore{ids: map[string]bool{}}
+	handle := func(ctx context.Context, event *webhook.Event) error {
+		// Called once per webhook-id: a redelivery of an ID the store has
+		// marked is acknowledged without calling handle again.
+		log.Println("event", event.ID, event.Type)
+		return nil
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/monerium/webhooks", webhook.Handler(verifier, handle, webhook.WithDedupStore(store)))
 	// Serve mux with your HTTP server, for example
 	// http.ListenAndServe(":8080", mux).
 }
