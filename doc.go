@@ -151,9 +151,14 @@
 // the caller's or a generated UUIDv4, and the result carries it even when
 // PlaceOrder returns an error. A 202 answer is Pending with no order: it
 // waits for a Safe/multisig signature. Any 2xx is a placed order and never
-// an error: when its body does not decode, the result's DecodeError is set
-// and Order is nil. The POST is never retried, so after a failure look the
-// order up by its ID before placing it again. [Client.ListOrders] lists
+// an error: when its body does not decode, is empty or carries an order ID
+// other than the one sent, the result's DecodeError is set and Order is nil.
+// The POST is never retried, so after a failure look the order up by
+// result.ID before placing it again. A 404 from [Client.GetOrder] soon after
+// a timeout or transport error is inconclusive, since Monerium may still be
+// processing the POST: look again later or wait for the order webhooks. If
+// you do place the order again, set the request's ID to result.ID so the
+// retry carries the same order ID. [Client.ListOrders] lists
 // orders, optionally filtered with [ListOrdersOptions] by address,
 // transaction hash, profile, memo and state, and [Client.GetOrder] gets one
 // by ID. [Client.ListOrderPayments] lists the payments Monerium processed for
@@ -163,8 +168,9 @@
 // that mints tokens for a payment the application received outside
 // Monerium; Monerium processes it only after [Client.AddOrderPayment] adds
 // that payment, which is allowed once per order. The builders validate
-// nothing, so validate the amount, address and IBAN before showing the
-// message to the user for signing.
+// nothing, so validate the amount, address and IBAN (with
+// [NormalizeIBAN](s).Valid()) before showing the message to the user for
+// signing.
 //
 // Partners receive events through webhook subscriptions.
 // [Client.CreateWebhookSubscription] subscribes a URL to [WebhookEventType]s

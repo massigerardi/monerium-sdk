@@ -67,7 +67,7 @@ func ExampleClient_PlaceOrder() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	iban := monerium.IBAN("EE12 7310 1381 5551 2606 6826 02")
+	iban := monerium.NormalizeIBAN("GB82 WEST 1234 5698 7654 32")
 	if !iban.Valid() {
 		log.Fatal("invalid IBAN")
 	}
@@ -90,7 +90,9 @@ func ExampleClient_PlaceOrder() {
 	result, err := client.PlaceOrder(context.Background(), order.Request(signature))
 	if err != nil {
 		// The request is never retried. Keep result.ID and look the order
-		// up by it before placing it again.
+		// up by it before placing it again; a 404 soon after a timeout is
+		// inconclusive. If you do place it again, set the request's ID to
+		// result.ID so the retry carries the same order ID.
 		log.Printf("place order %s: %v", result.ID, err)
 		return
 	}
@@ -99,8 +101,9 @@ func ExampleClient_PlaceOrder() {
 		return
 	}
 	if result.DecodeError != nil {
-		// The order was placed, but its body did not decode. Do not place
-		// it again; look it up by result.ID.
+		// The order may have been placed, but its body did not decode or
+		// did not carry result.ID. Do not place it again; look it up by
+		// result.ID.
 		log.Printf("order %s placed: %v", result.ID, result.DecodeError)
 		return
 	}
@@ -143,7 +146,10 @@ func ExampleClient_GetOrder() {
 	// PlaceOrder failed, before placing it again.
 	order, err := client.GetOrder(context.Background(), "1f9b8a2e-3c4d-4e5f-8a6b-7c8d9e0f1a2b")
 	if errors.Is(err, monerium.ErrNotFound) {
-		fmt.Println("no order with this ID")
+		// Soon after a failed PlaceOrder a 404 is inconclusive: Monerium may
+		// still be processing the POST. Look again later or wait for the
+		// order webhooks before treating the order as not placed.
+		fmt.Println("order not found yet")
 		return
 	}
 	if err != nil {
@@ -199,7 +205,9 @@ func ExampleClient_AddOrderPayment() {
 	result, err := client.PlaceOrder(context.Background(), order.Request())
 	if err != nil {
 		// The request is never retried. Keep result.ID and look the order
-		// up by it before placing it again.
+		// up by it before placing it again; a 404 soon after a timeout is
+		// inconclusive. If you do place it again, set the request's ID to
+		// result.ID so the retry carries the same order ID.
 		log.Printf("place order %s: %v", result.ID, err)
 		return
 	}
@@ -208,8 +216,9 @@ func ExampleClient_AddOrderPayment() {
 		return
 	}
 	if result.DecodeError != nil {
-		// The order was placed, but its body did not decode. Do not place
-		// it again; look it up by result.ID.
+		// The order may have been placed, but its body did not decode or
+		// did not carry result.ID. Do not place it again; look it up by
+		// result.ID.
 		log.Printf("order %s placed: %v", result.ID, result.DecodeError)
 		return
 	}
