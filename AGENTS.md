@@ -5,6 +5,7 @@
 ## Layout
 
 - Repo root: package `monerium`, the SDK itself (`doc.go` holds the package overview).
+- `webhook/`: package `webhook`, receiving Monerium webhooks (`doc.go` holds its overview). It may import the root package; the root package never imports it.
 - `.planning/`: the GSD plan (project, requirements, roadmap, research). Do not edit it by hand.
 
 ## Setup
@@ -55,7 +56,8 @@ docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
 - IBAN values the SDK sends (request bodies, URL paths, signature messages) are `IBAN` values passed through `NormalizeIBAN`, and the short form comes only from `IBAN.Short`. IBAN logic lives in `iban.go` and is never re-implemented elsewhere.
 - Order signature messages are built only by the order value object that also builds the body (for example `RedeemOrder.Message` and `RedeemOrder.Request`), so the `message` sent always comes from the same fields. Builders take the time as a field and never call `time.Now`.
 - `PlaceOrder` always sends an order `id` (the caller's, or a UUIDv4 from `crypto/rand`; never the Go 1.27 `uuid` package) and returns it in its result even when it returns an error, so callers look an order up by ID instead of placing it again. Any 2xx from `POST /orders` is a placed order and never returns an error: an undecodable body sets `PlaceOrderResult.DecodeError` (`doStatus` returns the 2xx status alongside a decode error for this), and response timestamps decode leniently through `parseDate` in `date.go` (RFC 3339 or date-only, otherwise the zero time).
-- Every exported symbol has a doc comment. Examples live in `example_test.go` and, per API area, `example_<area>_test.go` files such as `example_profiles_test.go` (package `monerium_test`).
+- Webhook verification lives only in `webhook/`, runs on the raw request body bytes (never re-encoded JSON) and compares signatures only with `hmac.Equal`.
+- Every exported symbol has a doc comment. Examples live in `example_test.go` and, per API area, `example_<area>_test.go` files such as `example_profiles_test.go` (package `monerium_test`), and in `webhook/example_test.go` (package `webhook_test`).
 
 ## Testing
 
