@@ -11,6 +11,11 @@ const (
 	redeemIBAN = "EE127310138155512606682602"
 	// redeemWallet is the wallet address the RedeemOrder tests redeem from.
 	redeemWallet = "0x59cFC8E5B4A3A1E1F1b6A2f5E7e0C9B1d2a3F4e5"
+	// shortableIBAN is a checksum-valid IBAN, so ShortIBAN gives GB82...5432.
+	shortableIBAN = "GB82WEST12345698765432"
+	// zeroWidthIBAN is shortableIBAN with a U+200B zero-width space inside: it
+	// is not valid, but its short form would still read GB82...5432.
+	zeroWidthIBAN = "GB82WEST\u200b12345698765432"
 )
 
 // redeemAt is the time of the Monerium spec's message examples.
@@ -30,8 +35,18 @@ func TestRedeemOrderMessage(t *testing.T) {
 		},
 		{
 			"spec short IBAN example",
+			RedeemOrder{Currency: CurrencyEUR, Amount: "1.23", IBAN: shortableIBAN, ShortIBAN: true, At: redeemAt},
+			"Send EUR 1.23 to GB82...5432 at 2024-07-12T12:02:49Z",
+		},
+		{
+			"short IBAN with a zero-width space",
+			RedeemOrder{Currency: CurrencyEUR, Amount: "1.23", IBAN: zeroWidthIBAN, ShortIBAN: true, At: redeemAt},
+			"Send EUR 1.23 to GB82WEST\u200b12345698765432 at 2024-07-12T12:02:49Z",
+		},
+		{
+			"short IBAN with a bad checksum",
 			RedeemOrder{Currency: CurrencyEUR, Amount: "1.23", IBAN: redeemIBAN, ShortIBAN: true, At: redeemAt},
-			"Send EUR 1.23 to EE12...2602 at 2024-07-12T12:02:49Z",
+			specMessage,
 		},
 		{
 			"spec whole amount example",
@@ -114,15 +129,29 @@ func TestRedeemOrderRequest(t *testing.T) {
 			"short IBAN in message only",
 			RedeemOrder{
 				Address: redeemWallet, Chain: ChainSepolia, Currency: CurrencyEUR, Amount: "1.23",
-				IBAN:      "ee12 7310 1381 5551 2606 6826 02",
+				IBAN:      "gb82 west 1234 5698 7654 32",
 				ShortIBAN: true,
 				Details:   CounterpartDetails{FirstName: "Jane", LastName: "Doe", Country: "IS"},
 				At:        redeemAt,
 			},
 			`{"kind":"redeem","address":"` + redeemWallet + `","chain":"sepolia","currency":"eur","amount":"1.23",` +
-				`"counterpart":{"identifier":{"standard":"iban","iban":"EE127310138155512606682602"},` +
+				`"counterpart":{"identifier":{"standard":"iban","iban":"GB82WEST12345698765432"},` +
 				`"details":{"firstName":"Jane","lastName":"Doe","country":"IS"}},` +
-				`"message":"Send EUR 1.23 to EE12...2602 at 2024-07-12T12:02:49Z","signature":"0xsig"}`,
+				`"message":"Send EUR 1.23 to GB82...5432 at 2024-07-12T12:02:49Z","signature":"0xsig"}`,
+		},
+		{
+			"zero-width IBAN in full in message and body",
+			RedeemOrder{
+				Address: redeemWallet, Chain: ChainSepolia, Currency: CurrencyEUR, Amount: "1.23",
+				IBAN:      zeroWidthIBAN,
+				ShortIBAN: true,
+				Details:   CounterpartDetails{FirstName: "Jane", LastName: "Doe", Country: "IS"},
+				At:        redeemAt,
+			},
+			`{"kind":"redeem","address":"` + redeemWallet + `","chain":"sepolia","currency":"eur","amount":"1.23",` +
+				`"counterpart":{"identifier":{"standard":"iban","iban":"GB82WEST\u200b12345698765432"},` +
+				`"details":{"firstName":"Jane","lastName":"Doe","country":"IS"}},` +
+				`"message":"Send EUR 1.23 to GB82WEST\u200b12345698765432 at 2024-07-12T12:02:49Z","signature":"0xsig"}`,
 		},
 		{
 			"own account",

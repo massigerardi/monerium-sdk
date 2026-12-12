@@ -15,9 +15,10 @@ import (
 // taken from the clock. Monerium accepts a timestamp within 5 minutes of now
 // or in the future, so a far-future At keeps a leaked signed message usable
 // until then. The currency is uppercased in the message only, and the IBAN
-// is normalized in both the message and the body. Monerium compares the
-// message with the order, so the amount is embedded exactly as given: "1"
-// and "1.00" differ.
+// is normalized in both the message and the body. With ShortIBAN the message
+// uses the short IBAN form only when the normalized IBAN is valid; otherwise
+// it shows the full normalized IBAN. Monerium compares the message with the
+// order, so the amount is embedded exactly as given: "1" and "1.00" differ.
 type RedeemOrder struct {
 	// Address is the linked wallet address to redeem from. It is sent as
 	// given.
@@ -36,7 +37,9 @@ type RedeemOrder struct {
 	// Details describes who owns the payout account.
 	Details CounterpartDetails
 	// ShortIBAN uses the short IBAN form from [IBAN.Short] in the message
-	// only; the body always carries the full IBAN.
+	// only, and only when the normalized IBAN passes [IBAN.Valid]; an
+	// invalid IBAN shows in full and normalized. The body always carries
+	// the full IBAN.
 	ShortIBAN bool
 	// Memo is the optional payment reference; it is omitted from the body
 	// when empty.
@@ -59,7 +62,8 @@ type RedeemOrder struct {
 // such as "Send EUR 1.23 to EE127310138155512606682602 at
 // 2024-07-12T12:02:49Z". The currency is uppercased, the amount is embedded
 // exactly as given ("1" and "1.00" differ), the IBAN is normalized (or its
-// short form when ShortIBAN is true) and the timestamp is At in UTC. Message
+// short form when ShortIBAN is true and the normalized IBAN is valid; an
+// invalid IBAN is shown in full) and the timestamp is At in UTC. Message
 // never reads the clock and never signs: sign the result with your own
 // wallet and pass the signature to [RedeemOrder.Request]. Monerium accepts a
 // timestamp within 5 minutes of now or in the future, so a far-future At
@@ -70,12 +74,13 @@ func (o RedeemOrder) Message() string {
 }
 
 // messageIBAN returns the IBAN as it appears in the message: normalized, or
-// its short form when ShortIBAN is true.
+// its short form when ShortIBAN is true and the normalized IBAN is valid.
 func (o RedeemOrder) messageIBAN() string {
-	if o.ShortIBAN {
-		return o.IBAN.Short()
+	iban := NormalizeIBAN(string(o.IBAN))
+	if o.ShortIBAN && iban.Valid() {
+		return iban.Short()
 	}
-	return string(NormalizeIBAN(string(o.IBAN)))
+	return string(iban)
 }
 
 // Request returns the POST /orders body for o, with Message set to
