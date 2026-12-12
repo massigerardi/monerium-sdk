@@ -118,3 +118,39 @@ const (
 	// number.
 	CounterpartStandardAccount CounterpartStandard = "account"
 )
+
+// WebhookSubscriptionState is whether Monerium delivers events to a webhook
+// subscription. The set is open: states Monerium adds later decode
+// unchanged, so keep a default branch when switching on a
+// WebhookSubscriptionState. The constants reflect the values observed on
+// 2026-12-12.
+type WebhookSubscriptionState string
+
+const (
+	// WebhookSubscriptionStateActive means Monerium delivers events to the
+	// subscription.
+	WebhookSubscriptionStateActive WebhookSubscriptionState = "active"
+	// WebhookSubscriptionStateInactive means the subscription is turned off,
+	// by the partner or by Monerium after failed deliveries.
+	WebhookSubscriptionStateInactive WebhookSubscriptionState = "inactive"
+)
+
+// WebhookEventType is a kind of event a webhook subscription receives. The
+// set is open: event types Monerium adds later decode unchanged, so keep a
+// default branch when switching on a WebhookEventType. The constants reflect
+// the values observed on 2026-12-12.
+type WebhookEventType string
+
+const (
+	// WebhookEventIBANUpdated is sent when an IBAN changes.
+	WebhookEventIBANUpdated WebhookEventType = "iban.updated"
+	// WebhookEventOrderCreated is sent when an order is created.
+	WebhookEventOrderCreated WebhookEventType = "order.created"
+	// WebhookEventOrderUpdated is sent when an order changes.
+	WebhookEventOrderUpdated WebhookEventType = "order.updated"
+	// WebhookEventProfileError is sent when processing a profile fails. It
+	// is opt-in: subscribe to it explicitly.
+	WebhookEventProfileError WebhookEventType = "profile.error"
+	// WebhookEventProfileUpdated is sent when a profile changes.
+	WebhookEventProfileUpdated WebhookEventType = "profile.updated"
+)

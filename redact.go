@@ -71,6 +71,26 @@ func (r ShareProfileKYCRequest) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("Kind", string(r.Kind)), slog.String("Token", redacted))
 }
 
+// String returns r with the webhook secret replaced by [REDACTED], so %v,
+// %+v, %s and %q never print it.
+func (r CreateWebhookSubscriptionRequest) String() string {
+	return "{URL:" + r.URL + " Secret:" + redacted + " Types:" + fmt.Sprint(r.Types) + "}"
+}
+
+// GoString returns r as Go syntax with the webhook secret replaced by
+// [REDACTED], so %#v never prints it.
+func (r CreateWebhookSubscriptionRequest) GoString() string {
+	return fmt.Sprintf("monerium.CreateWebhookSubscriptionRequest{URL:%q, Secret:%q, Types:%#v}",
+		r.URL, redacted, r.Types)
+}
+
+// LogValue implements [slog.LogValuer]. It logs r as a group with the
+// webhook secret replaced by [REDACTED].
+func (r CreateWebhookSubscriptionRequest) LogValue() slog.Value {
+	return slog.GroupValue(slog.String("URL", r.URL), slog.String("Secret", redacted),
+		slog.Any("Types", r.Types))
+}
+
 // redactingTokenSource is a token source whose token-endpoint errors never
 // contain the client secret or the token request that carried it.
 type redactingTokenSource struct {

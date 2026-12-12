@@ -162,6 +162,19 @@
 // validate the amount, address and IBAN before showing the message to the
 // user for signing.
 //
+// Partners receive events through webhook subscriptions.
+// [Client.CreateWebhookSubscription] subscribes a URL to [WebhookEventType]s
+// with a secret from [NewWebhookSecret]; store the secret, because Monerium
+// never returns it and it is needed to verify deliveries. During the call
+// Monerium sends subscription.created to the URL and creates the
+// subscription only if that gets a 200, so deploy the receiver first.
+// [Client.ListWebhookSubscriptions] lists the subscriptions with their
+// [WebhookSubscriptionState]. [Client.UpdateWebhookSubscription] changes a
+// subscription's state or event types; its URL and secret cannot change.
+// There is no delete: set [WebhookSubscriptionStateInactive] to turn a
+// subscription off. Setting [WebhookSubscriptionStateActive] reactivates a
+// subscription Monerium deactivated, but missed events are not replayed.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
