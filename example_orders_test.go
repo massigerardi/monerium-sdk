@@ -171,3 +171,57 @@ func ExampleClient_ListOrderPayments() {
 		fmt.Println(payment.Direction, payment.Type, payment.Amount, payment.Reference, payment.Meta.ProcessedAt)
 	}
 }
+
+func ExampleClient_AddOrderPayment() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Issue orders are Beta and need the order.create.issue scope on the
+	// application. The address must be linked to a profile with approved KYC.
+	order := monerium.IssueOrder{
+		Address:  "0x-your-linked-wallet-address",
+		Chain:    monerium.ChainSepolia,
+		Currency: monerium.CurrencyEUR,
+		Amount:   "4",
+		IBAN:     "EE12 7310 1381 5551 2606 6826 02",
+		Details: monerium.CounterpartDetails{
+			FirstName: "Jane",
+			LastName:  "Doe",
+			Country:   "IS",
+		},
+	}
+	result, err := client.PlaceOrder(context.Background(), order.Request())
+	if err != nil {
+		// The request is never retried. Keep result.ID and look the order
+		// up by it before placing it again.
+		log.Printf("place order %s: %v", result.ID, err)
+		return
+	}
+	if result.Pending {
+		fmt.Println("order", result.ID, "was accepted without a body")
+		return
+	}
+	if result.DecodeError != nil {
+		// The order was placed, but its body did not decode. Do not place
+		// it again; look it up by result.ID.
+		log.Printf("order %s placed: %v", result.ID, result.DecodeError)
+		return
+	}
+	updated, err := client.AddOrderPayment(context.Background(), result.ID, monerium.AddOrderPaymentRequest{
+		// ExternalID is your application's own UUID for the payment it
+		// received from the payer.
+		ExternalID: "7d2c5f0e-1a3b-4c5d-9e6f-0a1b2c3d4e5f",
+		Amount:     order.Amount,
+		Currency:   order.Currency,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("order", updated.ID, "is", updated.State)
+}
