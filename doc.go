@@ -135,6 +135,14 @@
 // [IBANDetails] values with the address and chain each IBAN routes incoming
 // EUR to and its state.
 //
+// A [RedeemOrder] is one value that gives both the message to sign
+// ([RedeemOrder.Message]) and the POST /orders body ([RedeemOrder.Request]),
+// so the message sent always describes the order's own fields. Its time is
+// injected through At and never read from the clock, the currency is
+// uppercased in the message, and the IBAN is normalized. The SDK never
+// signs: sign the message with your own wallet and pass the signature to
+// Request.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
