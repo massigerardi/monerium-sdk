@@ -41,6 +41,21 @@ type Verifier struct {
 // decodes to no bytes. Errors never contain the secret. opts, such as
 // [WithTolerance], are applied after the secret is validated.
 func NewVerifier(secret string, opts ...VerifierOption) (*Verifier, error) {
+	key, err := decodeSecret(secret)
+	if err != nil {
+		return nil, err
+	}
+	verifier := &Verifier{key: key}
+	for _, opt := range opts {
+		opt(verifier)
+	}
+	return verifier, nil
+}
+
+// decodeSecret returns the key of a "whsec_" secret. It returns an error
+// when secret does not start with "whsec_", or the rest is not valid
+// standard base64 or decodes to no bytes. Errors never contain the secret.
+func decodeSecret(secret string) ([]byte, error) {
 	encoded, found := strings.CutPrefix(secret, secretPrefix)
 	if !found {
 		return nil, errors.New("monerium: webhook secret does not start with " + secretPrefix)
@@ -52,11 +67,7 @@ func NewVerifier(secret string, opts ...VerifierOption) (*Verifier, error) {
 	if len(key) == 0 {
 		return nil, errors.New("monerium: webhook secret is empty after " + secretPrefix)
 	}
-	verifier := &Verifier{key: key}
-	for _, opt := range opts {
-		opt(verifier)
-	}
-	return verifier, nil
+	return key, nil
 }
 
 // Verify returns nil when the delivery with header and body is authentic.
