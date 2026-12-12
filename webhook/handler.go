@@ -24,6 +24,7 @@ const subscriptionCreated monerium.WebhookEventType = "subscription.created"
 //
 //   - 400 when the body is over MaxBodyBytes or cannot be read;
 //   - 401 when [Verifier.Verify] fails, which a nil verifier always does;
+//   - 401 with a dedup store when webhook-timestamp is not a plain integer;
 //   - 400 when [Parse] fails;
 //   - 200 for subscription.created, without calling handle, so subscriptions
 //     can be created;
@@ -38,10 +39,13 @@ const subscriptionCreated monerium.WebhookEventType = "subscription.created"
 // returns, so a 500 makes Monerium retry the delivery with the same
 // webhook-id. handle must not be nil.
 //
-// Dedup is off by default. With [WithDedupStore], the handler asks the store
+// Dedup is off by default. With [WithDedupStore], the handler requires a
+// plain-integer webhook-timestamp even when tolerance is off, asks the store
 // whether it has seen [Event.ID] before calling handle, answers 200 without
 // calling handle for a seen ID, and marks the ID only after handle returns
-// nil. To reject stale deliveries, build verifier with [WithTolerance].
+// nil. handle must still be idempotent: concurrent deliveries of one ID, or a
+// failed Mark, can call it twice for the same webhook-id. To reject stale
+// deliveries, build verifier with [WithTolerance].
 func Handler(verifier *Verifier, handle func(context.Context, *Event) error, opts ...HandlerOption) http.Handler {
 	var config handlerConfig
 	for _, opt := range opts {
@@ -61,6 +65,9 @@ func deliver(w http.ResponseWriter, r *http.Request, verifier *Verifier, handle 
 		return http.StatusBadRequest
 	}
 	if err := verifier.Verify(r.Header, body); err != nil {
+		return http.StatusUnauthorized
+	}
+	if store != nil && !plainTimestamp(r.Header) {
 		return http.StatusUnauthorized
 	}
 	event, err := Parse(r.Header, body)
