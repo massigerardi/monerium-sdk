@@ -1,6 +1,7 @@
 package monerium_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -82,6 +83,29 @@ func ExampleClient_AuthCodeURL() {
 	// S256
 	// 0x59cffEC9a4E2b1e1C3A5F0dDa4bE5d1A56A1A1A1
 	// sepolia
+}
+
+func ExampleClient_Exchange() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+			RedirectURL:  "https://app.example.com/callback",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// After checking the callback's state against the stored State:
+	code := "code-from-the-callback"
+	verifier := "verifier-from-the-session"
+	token, err := client.Exchange(context.Background(), code, verifier)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Store token.AccessToken and token.RefreshToken securely; never log the
+	// token, because it prints both with %v.
+	fmt.Println(token.Expiry.After(time.Now()))
 }
 
 func ExampleAPIError() {
