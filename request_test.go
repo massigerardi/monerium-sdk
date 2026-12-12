@@ -13,42 +13,6 @@ import (
 	"time"
 )
 
-// capturedRequest is what a capture server received.
-type capturedRequest struct {
-	method string
-	url    *url.URL
-	header http.Header
-	body   string
-}
-
-// startCaptureServer starts a server that sends each request it receives on
-// the returned channel and answers with status and responseBody.
-func startCaptureServer(t *testing.T, status int, responseBody string) (*httptest.Server, <-chan capturedRequest) {
-	t.Helper()
-	captured := make(chan capturedRequest, 1)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Errorf("read request body error = %v", err)
-		}
-		captured <- capturedRequest{method: r.Method, url: r.URL, header: r.Header.Clone(), body: string(body)}
-		w.WriteHeader(status)
-		_, _ = io.WriteString(w, responseBody)
-	}))
-	t.Cleanup(srv.Close)
-	return srv, captured
-}
-
-// newServerClient returns a client for the environment at baseURL.
-func newServerClient(t *testing.T, baseURL string, opts ...Option) *Client {
-	t.Helper()
-	client, err := NewClient(Environment(baseURL), opts...)
-	if err != nil {
-		t.Fatalf("NewClient error = %v", err)
-	}
-	return client
-}
-
 // startBlockingServer starts a server whose handler signals reached, runs
 // beforeBlock, then blocks until the request is cancelled or the test ends.
 func startBlockingServer(t *testing.T, beforeBlock func(http.ResponseWriter)) (*Client, <-chan struct{}) {
@@ -206,14 +170,6 @@ func TestDoDeadlineWhileReadingBody(t *testing.T) {
 	assertContextError(t, err, context.DeadlineExceeded, "monerium: GET /orders: decode response: ")
 	if strings.Contains(err.Error(), "secret=x") {
 		t.Errorf("error %q contains the query string", err)
-	}
-}
-
-// assertHeader checks that header has want as its value for key.
-func assertHeader(t *testing.T, header http.Header, key, want string) {
-	t.Helper()
-	if got := header.Get(key); got != want {
-		t.Errorf("%s = %q, want %q", key, got, want)
 	}
 }
 
