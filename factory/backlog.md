@@ -14,7 +14,7 @@ are ticked in `.planning/REQUIREMENTS.md`, and checks it off with its job id.
 - [x] AUTH-03: Developer can exchange an authorization code plus PKCE verifier for user tokens (access and refresh token). [phase 1] (after AUTH-02, CORE-04) → 009-auth-code-exchange
 - [x] AUTH-04: Developer can get a per-user client from a stored token. It refreshes automatically and reports each refreshed token through a callback so the caller can persist it. [phase 1] (after AUTH-03) → 010-per-user-client
 - [x] AUTH-05: Developer can plug in any `oauth2.TokenSource` instead of the built-in flows. [phase 1] (after CORE-03) → 011-custom-token-source
-- [ ] AUTH-06: Developer can read the auth context (`GET /auth/context`) to see the authenticated user or partner and the profiles it can access. [phase 1] (after AUTH-01)
+- [x] AUTH-06: Developer can read the auth context (`GET /auth/context`) to see the authenticated user or partner and the profiles it can access. [phase 1] (after AUTH-01) → 012-auth-context
 - [ ] HELP-01: Developer can map chain IDs to chain names and sandbox chains to production chains through explicit helper calls. The SDK never rewrites chains silently. [phase 1] (after CORE-05)
 - [ ] HELP-02: Developer can normalize IBANs and produce the shortened form (e.g. `EE12...2602`). [phase 1] (after CORE-01)
 - [ ] QUAL-01: Every endpoint has `httptest` unit tests asserting method, path, headers and body. CI runs them with no network access. [phase 1] (after CORE-03)
