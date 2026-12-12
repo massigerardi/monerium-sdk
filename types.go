@@ -88,3 +88,33 @@ const (
 	// IBANStateClosed means the IBAN is closed.
 	IBANStateClosed IBANState = "closed"
 )
+
+// OrderKind is whether a Monerium order mints or burns tokens. The set is
+// open: kinds Monerium adds later decode unchanged, so keep a default branch
+// when switching on an OrderKind. The constants reflect the values observed
+// on 2026-12-12.
+type OrderKind string
+
+const (
+	// OrderKindRedeem burns tokens and pays the money out to a counterpart.
+	OrderKindRedeem OrderKind = "redeem"
+	// OrderKindIssue mints tokens for money received.
+	OrderKindIssue OrderKind = "issue"
+)
+
+// CounterpartStandard is the kind of identifier an order counterpart uses.
+// The set is open: standards Monerium adds later decode unchanged, so keep a
+// default branch when switching on a CounterpartStandard. The constants
+// reflect the values observed on 2026-12-12.
+type CounterpartStandard string
+
+const (
+	// CounterpartStandardIBAN identifies the counterpart by an IBAN.
+	CounterpartStandardIBAN CounterpartStandard = "iban"
+	// CounterpartStandardChain identifies the counterpart by a wallet address
+	// on a chain.
+	CounterpartStandardChain CounterpartStandard = "chain"
+	// CounterpartStandardAccount identifies the counterpart by a bank account
+	// number.
+	CounterpartStandardAccount CounterpartStandard = "account"
+)
