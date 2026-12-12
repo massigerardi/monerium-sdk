@@ -16,7 +16,7 @@
 
 ### Authentication
 
-- [ ] **AUTH-01**: Developer can authenticate as a partner via OAuth2 `client_credentials`, with automatic token caching and refresh (`AuthStyleInParams`, background-context token source).
+- [x] **AUTH-01**: Developer can authenticate as a partner via OAuth2 `client_credentials`, with automatic token caching and refresh (`AuthStyleInParams`, background-context token source).
 - [ ] **AUTH-02**: Developer can build an authorization URL with PKCE (S256) and state, including optional wallet-linking parameters (address, signature, chain).
 - [ ] **AUTH-03**: Developer can exchange an authorization code plus PKCE verifier for user tokens (access and refresh token).
 - [ ] **AUTH-04**: Developer can get a per-user client from a stored token. It refreshes automatically and reports each refreshed token through a callback so the caller can persist it.
@@ -106,7 +106,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORE-04 | Phase 1 | Complete |
 | CORE-05 | Phase 1 | Complete |
 | CORE-06 | Phase 1 | Pending |
-| AUTH-01 | Phase 1 | Pending |
+| AUTH-01 | Phase 1 | Complete |
 | AUTH-02 | Phase 1 | Pending |
 | AUTH-03 | Phase 1 | Pending |
 | AUTH-04 | Phase 1 | Pending |
