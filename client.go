@@ -54,6 +54,9 @@ func NewClient(env Environment, opts ...Option) (*Client, error) {
 	if err := applyOptions(&cfg, opts); err != nil {
 		return nil, err
 	}
+	if err := checkAuthentication(cfg); err != nil {
+		return nil, err
+	}
 	tokenURL := baseURL + tokenPath
 	httpClient := resolveHTTPClient(cfg.httpClient)
 	return &Client{
@@ -62,7 +65,7 @@ func NewClient(env Environment, opts ...Option) (*Client, error) {
 		authorizeURL:    baseURL + authorizePath,
 		clientID:        cfg.credentials.ClientID,
 		redirectURL:     cfg.credentials.RedirectURL,
-		httpClient:      authenticateHTTPClient(httpClient, cfg.credentials, tokenURL),
+		httpClient:      authenticateHTTPClient(httpClient, cfg, tokenURL),
 		baseHTTPClient:  httpClient,
 		tokenHTTPClient: withSameOriginRedirects(httpClient),
 		userAgent:       resolveUserAgent(cfg.userAgent),
@@ -78,13 +81,18 @@ func resolveHTTPClient(configured *http.Client) *http.Client {
 	return &http.Client{Timeout: defaultTimeout}
 }
 
-// authenticateHTTPClient returns base unchanged when no credentials are
-// configured, and otherwise a copy of base that authenticates as the partner.
-func authenticateHTTPClient(base *http.Client, credentials Credentials, tokenURL string) *http.Client {
-	if credentials == (Credentials{}) {
+// authenticateHTTPClient returns a copy of base that sends a token from the
+// custom token source or, failing that, authenticates as the partner. It
+// returns base unchanged when cfg configures neither.
+func authenticateHTTPClient(base *http.Client, cfg clientConfig, tokenURL string) *http.Client {
+	switch {
+	case cfg.tokenSource != nil:
+		return newTokenSourceHTTPClient(base, cfg.tokenSource)
+	case cfg.credentials != (Credentials{}):
+		return newPartnerHTTPClient(base, cfg.credentials, tokenURL)
+	default:
 		return base
 	}
-	return newPartnerHTTPClient(base, credentials, tokenURL)
 }
 
 // resolveUserAgent returns the SDK token, followed by custom if it is set.

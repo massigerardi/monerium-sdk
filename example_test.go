@@ -50,6 +50,17 @@ func ExampleWithCredentials() {
 	// Output: true
 }
 
+func ExampleWithTokenSource() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithTokenSource(oauth2.StaticTokenSource(&oauth2.Token{AccessToken: "token-obtained-elsewhere"})),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(client != nil)
+	// Output: true
+}
+
 func ExampleClient_AuthCodeURL() {
 	client, err := monerium.NewClient(monerium.Sandbox,
 		monerium.WithCredentials(monerium.Credentials{
