@@ -1,9 +1,9 @@
 ---
-status: complete
+status: partial
 phase: 01-client-foundation-authentication
 source: ROADMAP.md Phase 1 success criteria (built via /factory jobs 001-015; no SUMMARY.md files)
 started: 2026-12-12T09:51:14Z
-updated: 2026-12-12T09:58:51.065Z
+updated: 2026-12-12T10:38:19.329Z
 ---
 
 ## Current Test
@@ -32,14 +32,20 @@ result: pass
 expected: Amount is string-backed; unknown enum values decode without error; ChainFromID / ProductionEquivalent / SandboxEquivalent and NormalizeIBAN / Short / Valid behave as documented; the full suite passes with no network. Evidence: TestParseAmount, TestEnumsDecodeUnknownValues, TestChain*, TestIBAN*, chain/IBAN examples pass; docker run --network none (AGENTS.md) passed vet + race tests locally. Not yet observed: the GitHub Actions run of .github/workflows/ci.yml (nothing pushed).
 result: pass
 
+### 6. First GitHub Actions run of ci.yml (from 01-VERIFICATION.md human_verification)
+expected: After main is pushed, both matrix jobs (oldstable, stable) pass on GitHub and the no-network step logs "outbound network is blocked".
+result: blocked
+blocked_by: other
+reason: "Requires pushing main to GitHub; nothing has been pushed yet (origin/main holds only the initial commit)."
+
 ## Summary
 
-total: 5
+total: 6
 passed: 5
 issues: 0
 pending: 0
 skipped: 0
-blocked: 0
+blocked: 1
 
 ## Gaps
 
