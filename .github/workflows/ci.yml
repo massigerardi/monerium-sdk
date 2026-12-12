@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go-version: [oldstable, stable]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go-version }}
+      - name: Download modules
+        run: go mod download
+      - name: Allow unprivileged user namespaces
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Vet and test without network
+        env:
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
+        run: |
+          unshare --net --map-root-user sh -euc '
+            ip link set lo up
+            if curl --silent --max-time 5 --output /dev/null https://api.monerium.dev; then
+              echo "outbound network is reachable, want it blocked" >&2
+              exit 1
+            fi
+            echo "outbound network is blocked"
+            go vet ./...
+            go test -race -shuffle=on -count=1 ./...
+          '
