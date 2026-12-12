@@ -24,7 +24,7 @@ Each test skips, naming the missing variables, unless every variable it needs is
 | `MONERIUM_CLIENT_ID` | every sandbox test | Sandbox partner client ID (`client_credentials`). |
 | `MONERIUM_CLIENT_SECRET` | every sandbox test | Sandbox partner client secret. |
 | `MONERIUM_CHAIN` | link address, IBAN, redeem, webhook | Sandbox chain name, such as `chiado` or `sepolia`. |
-| `MONERIUM_PRIVATE_KEY` | IBAN, redeem, webhook | Hex secp256k1 private key of the funded test wallet; a `0x` prefix is optional. |
+| `MONERIUM_PRIVATE_KEY` | IBAN, redeem, webhook | Hex secp256k1 private key of the funded test wallet; a `0x` prefix is optional. It must belong to a wallet used only for testing: its address-linking signature is sent to Monerium and can be reused to link the address on any EVM chain. |
 | `MONERIUM_REDEEM_IBAN` | redeem, webhook | Payout IBAN for the redeem orders. |
 | `MONERIUM_WEBHOOK_URL` | webhook | Public HTTPS URL that forwards to `MONERIUM_WEBHOOK_LISTEN_ADDR`. Each run appends a random path segment. |
 | `MONERIUM_WEBHOOK_LISTEN_ADDR` | webhook | Local address the test's webhook server listens on, such as `127.0.0.1:8080`. |
