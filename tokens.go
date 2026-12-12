@@ -55,13 +55,16 @@ type Token struct {
 	Chain Chain `json:"chain"`
 	// Address is the token contract address on Chain.
 	Address string `json:"address"`
-	// Decimals is the number of decimals of the token contract. Monerium
-	// may send it as a JSON number or as a string; both decode to an int.
+	// Decimals is the number of decimals of the token contract, a
+	// non-negative integer. Monerium may send it as a JSON number or as a
+	// string; both decode to an int.
 	Decimals int `json:"decimals"`
 }
 
 // UnmarshalJSON decodes a token, accepting decimals as a JSON number or as a
-// string holding a base-10 integer. A missing or null decimals gives 0.
+// string holding a non-negative base-10 integer written only with digits. A
+// signed or negative decimals returns an error. A missing or null decimals
+// gives 0.
 func (t *Token) UnmarshalJSON(data []byte) error {
 	type plainToken Token
 	var raw struct {
@@ -81,7 +84,8 @@ func (t *Token) UnmarshalJSON(data []byte) error {
 }
 
 // parseDecimals returns the integer in raw, a JSON number or a JSON string
-// holding a base-10 integer. An empty or null raw gives 0.
+// made only of ASCII digits, at least one. A sign, such as in -6 or "+6",
+// returns an error. An empty or null raw gives 0.
 func parseDecimals(raw json.RawMessage) (int, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return 0, nil
@@ -91,6 +95,9 @@ func parseDecimals(raw json.RawMessage) (int, error) {
 		if err := json.Unmarshal(raw, &text); err != nil {
 			return 0, err
 		}
+	}
+	if !isDigits(text) {
+		return 0, fmt.Errorf("token decimals %s is not a non-negative integer", raw)
 	}
 	decimals, err := strconv.Atoi(text)
 	if err != nil {

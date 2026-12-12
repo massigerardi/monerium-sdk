@@ -110,7 +110,7 @@ func TestListTokensMissingOrNullDecimals(t *testing.T) {
 }
 
 func TestListTokensInvalidDecimals(t *testing.T) {
-	for _, decimals := range []string{`"18.5"`, `18.5`, `"abc"`, `""`, `true`, `{}`, `[]`} {
+	for _, decimals := range []string{`"18.5"`, `18.5`, `"abc"`, `""`, `true`, `{}`, `[]`, `-6`, `"-6"`, `"+6"`, `-0`, `"-0"`} {
 		t.Run(decimals, func(t *testing.T) {
 			body := `[{"currency": "eur", "chain": "gnosis", "decimals": ` + decimals + `}]`
 			client, _ := startCaptureClient(t, http.StatusOK, body)

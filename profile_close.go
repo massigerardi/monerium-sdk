@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
-	"strings"
 )
 
 // CloseProfileRequest says why [Client.CloseProfile] closes a profile.
@@ -32,12 +30,14 @@ type closeProfileBody struct {
 // profile's IBANs asynchronously. A profile that is already closed, or that
 // has pending orders, returns an [*APIError] whose StatusCode is 409
 // ([net/http.StatusConflict]). CloseProfile returns an error without any
-// network I/O when profileID is empty, sends req exactly as given, and never
-// retries the request. A non-2xx response returns an [*APIError].
+// network I/O when profileID is empty, "." or "..", sends req exactly as
+// given, and never retries the request. A non-2xx response returns an
+// [*APIError].
 func (c *Client) CloseProfile(ctx context.Context, profileID string, req CloseProfileRequest) error {
-	if strings.TrimSpace(profileID) == "" {
+	path, ok := profilePath(profileID, "state")
+	if !ok {
 		return errors.New("monerium: CloseProfile needs a profile ID")
 	}
 	body := closeProfileBody{State: ProfileStateClosed, ReasonCode: req.ReasonCode, Reason: req.Reason}
-	return c.do(ctx, http.MethodPatch, "/profiles/"+url.PathEscape(profileID)+"/state", nil, body, nil)
+	return c.do(ctx, http.MethodPatch, path, nil, body, nil)
 }

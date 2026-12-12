@@ -147,14 +147,14 @@ func TestGetAddressEscapesAddress(t *testing.T) {
 }
 
 func TestGetAddressEmptyAddress(t *testing.T) {
-	for _, address := range []string{"", "  \t"} {
+	for _, address := range []string{"", "  \t", ".", ".."} {
 		srv, requests := startCountingServer(t)
 		client := newServerClient(t, srv.URL)
 
 		got, err := client.GetAddress(t.Context(), address)
 		assertNilAddress(t, got)
-		if err == nil || !strings.HasPrefix(err.Error(), "monerium: GetAddress") {
-			t.Errorf("GetAddress(%q) error = %v, want one starting with %q", address, err, "monerium: GetAddress")
+		if err == nil || err.Error() != "monerium: GetAddress needs an address" {
+			t.Errorf("GetAddress(%q) error = %v, want %q", address, err, "monerium: GetAddress needs an address")
 		}
 		if calls := requests.Load(); calls != 0 {
 			t.Errorf("GetAddress(%q) sent %d requests, want 0", address, calls)

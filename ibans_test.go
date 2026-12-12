@@ -173,14 +173,14 @@ func TestGetIBANEscapesIBAN(t *testing.T) {
 }
 
 func TestGetIBANEmptyIBAN(t *testing.T) {
-	for _, iban := range []IBAN{"", "  \t"} {
+	for _, iban := range []IBAN{"", "  \t", ".", ".."} {
 		srv, requests := startCountingServer(t)
 		client := newServerClient(t, srv.URL)
 
 		got, err := client.GetIBAN(t.Context(), iban)
 		assertNilIBANDetails(t, got)
-		if err == nil || !strings.HasPrefix(err.Error(), "monerium: GetIBAN") {
-			t.Errorf("GetIBAN(%q) error = %v, want one starting with %q", iban, err, "monerium: GetIBAN")
+		if err == nil || err.Error() != "monerium: GetIBAN needs an IBAN" {
+			t.Errorf("GetIBAN(%q) error = %v, want %q", iban, err, "monerium: GetIBAN needs an IBAN")
 		}
 		if calls := requests.Load(); calls != 0 {
 			t.Errorf("GetIBAN(%q) sent %d requests, want 0", iban, calls)

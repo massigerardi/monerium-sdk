@@ -24,7 +24,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-12)
 
 **Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
-**Current focus:** Phase 3 (Orders & Signature Messages), built via `/factory` (ORDR-01 and ORDR-02 claimed; ORDR-01 merged). Phases 1 and 2 are complete and verified. Open Phase 2 review findings (WR-01..03, IN-01..05) and non-blocking threats T-02-02/05/07/08/14..17/19 are tracked in 02-REVIEW-DISPOSITION.md and 02-SECURITY.md
+**Current focus:** Phase 3 (Orders & Signature Messages), built via `/factory` (ORDR-01 and ORDR-02 claimed; ORDR-01 merged). Phases 1 and 2 are complete and verified. Phase 2 hardening (WR-01..03, IN-02..04) merged in 3e0cd0f; remaining low findings IN-01, IN-05 and threats T-02-07/17/19 are tracked in 02-REVIEW-DISPOSITION.md and 02-SECURITY.md
 
 ## Current Position
 
@@ -82,8 +82,9 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 3+ / all endpoint jobs]: Every id put into a path must be escaped with `url.PathEscape` (done for all Phase 2 methods), and ids of `.`/`..` must be rejected too (not done yet, see next item).
-- [Phase 2 follow-up / before v0.1.0]: Hardening job for 02-REVIEW WR-01 (reject `.`/`..` ids via one shared path helper; ~10 call sites), WR-03 (`json:"-"` on the Sumsub token, and on Phase 1's `Credentials.ClientSecret`/`AuthCodeRequest.Verifier`), WR-02 (`FileMeta` dates accept date-only). Also: cap `UploadFile` reads (IN-03), validate `ShareProfileKYC` `Kind` (IN-02), reject negative token decimals (IN-04). (02-REVIEW.md, 02-SECURITY.md)
+- [Phase 3+ / all endpoint jobs]: Every id put into a path must go through `pathSegment` (request.go), which rejects blank, `.` and `..` and escapes the rest.
+- [v0.1.0 release note / job 033]: `Credentials.ClientSecret`, `AuthCodeRequest.Verifier` and `ShareProfileKYCRequest.Token` are tagged `json:"-"`: they never appear in JSON output and are also not decoded from JSON. Callers who load credentials from a JSON config or persist `AuthCodeRequest` as JSON must set these fields from their own storage; the SDK returns an error before any request when they are empty. (approved by user)
+- [Phase 2 follow-up]: Still open and low: T-02-07 (server-echoed Sumsub token in `*APIError` text), T-02-17 (empty 2xx body decodes to a zero value), T-02-19 (link-signature replay guidance), IN-01 (doc contradiction), IN-05 query-helper duplication.
 - [Phase 1 follow-up / AUTH-04]: `userTokenSource` holds its lock across the refresh and the caller's `RefreshFunc`, with no deadline; a hung callback blocks every call on that user client. Document in the `ForUser`/`RefreshFunc` godoc that callers must bound the callback with their own deadline, and must not put tokens in the callback's error text (passed through verbatim). (factory security review, job 010)
 - [Phase 1 follow-up / CORE-04 bug]: `unwrapURLError` (`request.go`) strips the outer layers of any error wrapping a `*url.Error`. A `RefreshFunc` or custom `TokenSource` error that wraps a `*url.Error` loses its wrapper and the caller's own error, so `errors.Is` on it fails. Only unwrap `*url.Error` values produced by the SDK's own transport. (factory security review, job 010)
 - [Phase 3 / signature messages]: `NormalizeIBAN` does not strip zero-width characters, so `Short()` can return a clean-looking value from bad input. Message builders must require `Valid()` on the full IBAN before using `Short()`. Callers should show users the normalized IBAN, since uppercasing can map some non-ASCII letters to ASCII. (factory security review, job 014)

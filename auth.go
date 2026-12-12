@@ -21,8 +21,9 @@ var errRedirectRefused = errors.New("redirect to a different scheme or host refu
 type Credentials struct {
 	// ClientID is the partner's OAuth2 client ID.
 	ClientID string
-	// ClientSecret is the partner's OAuth2 client secret.
-	ClientSecret string
+	// ClientSecret is the partner's OAuth2 client secret. It is left out of
+	// encoding/json output, and decoding JSON ignores it.
+	ClientSecret string `json:"-"`
 	// RedirectURL is the redirect URI registered with Monerium for the
 	// authorization-code flow. It is required by [Client.AuthCodeURL] and
 	// may be empty otherwise.

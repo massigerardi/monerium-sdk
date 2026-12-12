@@ -35,8 +35,10 @@ type AuthCodeRequest struct {
 	// State is the random state sent in URL.
 	State string
 	// Verifier is the PKCE code verifier whose S256 challenge is sent in URL.
-	// It is a secret: keep it server-side.
-	Verifier string
+	// It is a secret: keep it server-side. It is left out of encoding/json
+	// output, and decoding JSON ignores it, so if you store the request as
+	// JSON, store Verifier separately.
+	Verifier string `json:"-"`
 }
 
 // AuthCodeURL builds the URL that sends a user to Monerium to authorize the

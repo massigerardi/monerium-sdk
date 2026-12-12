@@ -234,14 +234,14 @@ func TestGetProfileEscapesID(t *testing.T) {
 }
 
 func TestGetProfileEmptyID(t *testing.T) {
-	for _, id := range []string{"", "  \t"} {
+	for _, id := range []string{"", "  \t", ".", ".."} {
 		srv, requests := startCountingServer(t)
 		client := newServerClient(t, srv.URL)
 
 		got, err := client.GetProfile(t.Context(), id)
 		assertNilProfile(t, got)
-		if err == nil || !strings.HasPrefix(err.Error(), "monerium: GetProfile") {
-			t.Errorf("GetProfile(%q) error = %v, want one starting with %q", id, err, "monerium: GetProfile")
+		if err == nil || err.Error() != "monerium: GetProfile needs a profile ID" {
+			t.Errorf("GetProfile(%q) error = %v, want %q", id, err, "monerium: GetProfile needs a profile ID")
 		}
 		if calls := requests.Load(); calls != 0 {
 			t.Errorf("GetProfile(%q) sent %d requests, want 0", id, calls)

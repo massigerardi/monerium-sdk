@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 )
 
 // Balance is the balance of one currency at an address.
@@ -31,15 +30,18 @@ type AddressBalances struct {
 // of address on chain. Pass currencies to ask for specific currencies; with
 // none Monerium returns only eur. The chain, address and currencies are sent
 // exactly as given. GetBalances returns an error without any network I/O when
-// chain or address is blank. A non-2xx response returns an [*APIError].
+// chain or address is blank, "." or "..". A non-2xx response returns an
+// [*APIError].
 func (c *Client) GetBalances(ctx context.Context, chain Chain, address string, currencies ...Currency) (*AddressBalances, error) {
-	if strings.TrimSpace(string(chain)) == "" {
+	chainSegment, ok := pathSegment(string(chain))
+	if !ok {
 		return nil, errors.New("monerium: GetBalances needs a chain")
 	}
-	if strings.TrimSpace(address) == "" {
+	addressSegment, ok := pathSegment(address)
+	if !ok {
 		return nil, errors.New("monerium: GetBalances needs an address")
 	}
-	path := "/balances/" + url.PathEscape(string(chain)) + "/" + url.PathEscape(address)
+	path := "/balances/" + chainSegment + "/" + addressSegment
 	var out AddressBalances
 	if err := c.do(ctx, http.MethodGet, path, currencyQuery(currencies), nil, &out); err != nil {
 		return nil, err
