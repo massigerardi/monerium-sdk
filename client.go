@@ -28,8 +28,12 @@ type Client struct {
 	clientID     string
 	redirectURL  string
 	httpClient   *http.Client
-	// tokenHTTPClient sends authorization-code exchanges. It adds no partner
-	// token and refuses redirects to another scheme or host.
+	// baseHTTPClient is the caller's client, or the default one, before any
+	// authentication is added. User clients build their own on it.
+	baseHTTPClient *http.Client
+	// tokenHTTPClient sends authorization-code exchanges and user token
+	// refreshes. It adds no partner token and refuses redirects to another
+	// scheme or host.
 	tokenHTTPClient *http.Client
 	userAgent       string
 }
@@ -59,6 +63,7 @@ func NewClient(env Environment, opts ...Option) (*Client, error) {
 		clientID:        cfg.credentials.ClientID,
 		redirectURL:     cfg.credentials.RedirectURL,
 		httpClient:      authenticateHTTPClient(httpClient, cfg.credentials, tokenURL),
+		baseHTTPClient:  httpClient,
 		tokenHTTPClient: withSameOriginRedirects(httpClient),
 		userAgent:       resolveUserAgent(cfg.userAgent),
 	}, nil

@@ -55,6 +55,16 @@
 // [*APIError] for /auth/token with the code and verifier replaced by
 // [REDACTED].
 //
+// To call the API on the user's behalf, pass the stored token to
+// [Client.ForUser] with a [RefreshFunc]. The returned client sends the
+// user's access token and refreshes it on its own once it expires. Each
+// refreshed token is handed to the RefreshFunc for you to store before the
+// request continues; if the RefreshFunc returns an error, the call fails
+// with it. When the refresh token is missing or Monerium rejects it, calls
+// return an error matching [ErrReauthorizationRequired], and the user has to
+// authorize your app again. Create one user client per user and reuse it, so
+// concurrent calls share one refresh.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
@@ -71,7 +81,8 @@
 // the field errors, the Retry-After delay, the request ID and, for responses
 // that are not JSON such as an HTML gateway page, an excerpt of the raw body.
 // [errors.Is] matches it against [ErrNotFound], [ErrUnauthorized],
-// [ErrRateLimited] and [ErrValidation]. Transport and context failures are
+// [ErrRateLimited], [ErrValidation] and, for a rejected user token refresh,
+// [ErrReauthorizationRequired]. Transport and context failures are
 // not *APIErrors; they match [context.Canceled] or [context.DeadlineExceeded]
 // as described above. The SDK never retries a request, including POSTs,
 // token requests, transport failures and 401 responses, so the caller

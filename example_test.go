@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"time"
 
+	"golang.org/x/oauth2"
+
 	"github.com/massigerardi/monerium-sdk"
 )
 
@@ -106,6 +108,33 @@ func ExampleClient_Exchange() {
 	// Store token.AccessToken and token.RefreshToken securely; never log the
 	// token, because it prints both with %v.
 	fmt.Println(token.Expiry.After(time.Now()))
+}
+
+func ExampleClient_ForUser() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// The user's token, as stored after Exchange or the last refresh.
+	stored := &oauth2.Token{
+		AccessToken:  "stored-access-token",
+		RefreshToken: "stored-refresh-token",
+		Expiry:       time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC),
+	}
+	saveToken := func(ctx context.Context, tok *oauth2.Token) error {
+		// Store tok for this user, replacing the stored token; never log it.
+		// Returning an error fails the call that triggered the refresh.
+		return nil
+	}
+	// Create one user client per user and reuse it for every call.
+	userClient := client.ForUser(stored, saveToken)
+	fmt.Println(userClient != nil)
+	// Output: true
 }
 
 func ExampleAPIError() {
