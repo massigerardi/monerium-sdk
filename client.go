@@ -8,6 +8,9 @@ import (
 const (
 	// tokenPath is the OAuth token endpoint, relative to the base URL.
 	tokenPath = "/auth/token"
+	// authorizePath is the OAuth authorization endpoint, relative to the base
+	// URL.
+	authorizePath = "/auth"
 	// version is the SDK version sent in the User-Agent header.
 	version = "0.1.0"
 	// userAgentPrefix is the SDK's product token in the User-Agent header.
@@ -19,17 +22,21 @@ const (
 // Client is a Monerium API client. Its configuration is fixed at creation,
 // and it is safe for concurrent use.
 type Client struct {
-	baseURL    string
-	tokenURL   string
-	httpClient *http.Client
-	userAgent  string
+	baseURL      string
+	tokenURL     string
+	authorizeURL string
+	clientID     string
+	redirectURL  string
+	httpClient   *http.Client
+	userAgent    string
 }
 
 // NewClient returns a client for env, configured by opts.
 //
 // env is required: pass [Sandbox], [Production] or a custom absolute base
 // URL. It must use https, except for loopback hosts, and must not contain
-// user info, a query string or a fragment. The token URL is derived from env.
+// user info, a query string or a fragment. The token and authorize URLs are
+// derived from env.
 // NewClient does no network I/O.
 func NewClient(env Environment, opts ...Option) (*Client, error) {
 	baseURL, err := normalizeEnvironment(env)
@@ -42,10 +49,13 @@ func NewClient(env Environment, opts ...Option) (*Client, error) {
 	}
 	tokenURL := baseURL + tokenPath
 	return &Client{
-		baseURL:    baseURL,
-		tokenURL:   tokenURL,
-		httpClient: authenticateHTTPClient(resolveHTTPClient(cfg.httpClient), cfg.credentials, tokenURL),
-		userAgent:  resolveUserAgent(cfg.userAgent),
+		baseURL:      baseURL,
+		tokenURL:     tokenURL,
+		authorizeURL: baseURL + authorizePath,
+		clientID:     cfg.credentials.ClientID,
+		redirectURL:  cfg.credentials.RedirectURL,
+		httpClient:   authenticateHTTPClient(resolveHTTPClient(cfg.httpClient), cfg.credentials, tokenURL),
+		userAgent:    resolveUserAgent(cfg.userAgent),
 	}, nil
 }
 
