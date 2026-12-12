@@ -133,7 +133,8 @@
 // [Client.ListIBANs] lists IBANs, optionally filtered by profile and chain
 // with [ListIBANsOptions], and [Client.GetIBAN] gets one; both return
 // [IBANDetails] values with the address and chain each IBAN routes incoming
-// EUR to and its state.
+// EUR to and its state. [Client.MoveIBAN] moves an IBAN to another address or
+// chain with a [MoveIBANRequest], so incoming EUR is routed there.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
@@ -186,6 +187,6 @@
 // [IBAN.Valid]. [IBAN.Short] gives the short form, such as "EE12...2602",
 // accepted in order signature messages. The SDK never shortens an IBAN on its
 // own. It normalizes an IBAN it puts in a URL path, such as
-// [Client.GetIBAN]'s, with [NormalizeIBAN], and returns IBANs exactly as
-// Monerium sent them.
+// [Client.GetIBAN]'s and [Client.MoveIBAN]'s, with [NormalizeIBAN], and
+// returns IBANs exactly as Monerium sent them.
 package monerium
