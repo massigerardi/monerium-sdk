@@ -2,7 +2,7 @@
 
 ## Overview
 
-The SDK grows from a single authenticated, typed client into full Monerium v2 coverage and a tagged public release. Phase 1 fixes the conventions that would be breaking to change later: environment API, `Amount`, open enums, `*APIError`, no retries, the test harness, and both partner and per-user auth. Phases 2 and 3 both build on that foundation and can run in parallel. Phase 2 covers the low-risk leaf endpoints (profiles, addresses, IBANs, balances). Phase 3 covers the money path (signature messages and orders), kept small so its review stays focused. Phase 4 adds webhooks, whose typed events reuse the models from Phases 2 and 3. Phase 5 proves everything against the live sandbox and then ships `v0.1.0`.
+The SDK grows from a single authenticated, typed client into full Monerium v2 coverage and a tagged public release. Phase 1 fixes the conventions that would be breaking to change later: environment API, `Amount`, open enums, `*APIError`, no retries, the test harness, and both partner and per-user auth. Phases 2 and 3 both build on that foundation and can run in parallel. Phase 2 covers the low-risk leaf endpoints (profiles, addresses, IBANs, balances). Phase 3 covers the money path (signature messages and orders), kept small so its review stays focused. Phase 4 adds webhooks; it depends only on the foundation, so it runs in parallel with Phase 3, and only its typed events (HOOK-03) wait for the Phase 3 order model. Phase 5 proves everything against the live sandbox and then ships `v0.1.0`.
 
 ## Phases
 
@@ -62,7 +62,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### Phase 4: Webhooks
 **Goal:** A developer can manage webhook subscriptions and receive Monerium webhooks as verified, typed events through a drop-in `http.Handler`.
 **Mode:** mvp
-**Depends on:** Phase 2, Phase 3
+**Depends on:** Phase 1, Phase 2
 **Requirements:** HOOK-01, HOOK-02, HOOK-03, HOOK-04, HOOK-05, HOOK-06
 **Success Criteria** (what must be TRUE):
   1. A developer can create, list and update subscriptions (state, event types) and generate a webhook secret.
@@ -87,7 +87,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ## Progress
 
 **Execution Order:**
-Phase 1 first. Phases 2 and 3 each depend only on Phase 1 and can run in parallel. Phase 4 waits for both, and Phase 5 comes last: 1 → (2 ∥ 3) → 4 → 5
+Phase 1 first. Phases 2 and 3 each depend only on Phase 1 and can run in parallel. Phase 4 depends on Phases 1 and 2 and runs in parallel with Phase 3 (its typed events, HOOK-03, wait for ORDR-04's order model). Phase 5 comes last: 1 → 2 → (3 ∥ 4) → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
