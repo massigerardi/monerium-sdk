@@ -1,20 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.1.0
-current_phase: 3
-current_phase_name: Orders & Signature Messages
+current_phase: 4
+current_phase_name: Webhooks
 status: planning
-stopped_at: Phase 2 complete, ready to plan Phase 3
-last_updated: "2026-12-12T15:10:24.765Z"
+stopped_at: Phase 3 complete, ready to plan Phase 4
+last_updated: "2026-12-12T17:00:17.837Z"
 last_activity: 2026-12-12
-last_activity_desc: Phase 2 complete, transitioned to Phase 3
-state_head: 36b79a7333f47d0c6eeb6843bcd84faf9bc4eedb
+last_activity_desc: Phase 3 complete, transitioned to Phase 4
+state_head: 645bb3796111c2a5b01727ae66608ea120620f6d
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 0
   completed_plans: 0
-  percent: 40
+  percent: 60
 ---
 
 # Project State
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-12)
 
 **Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
-**Current focus:** Phase 3 (Orders & Signature Messages), built via `/factory` (ORDR-01 and ORDR-02 claimed; ORDR-01 merged). Phases 1 and 2 are complete and verified. Phase 2 hardening (WR-01..03, IN-02..04) merged in 3e0cd0f; remaining low findings IN-01, IN-05 and threats T-02-07/17/19 are tracked in 02-REVIEW-DISPOSITION.md and 02-SECURITY.md
+**Current focus:** Phase 4 (Webhooks), built via `/factory` (queued; HOOK-01 merged in another session). Phases 1–3 are complete and verified. Phase 3 hardening (WR-01..03, T-03-10) merged in 4b77d29; remaining low findings are tracked in 03-REVIEW-DISPOSITION.md and 03-SECURITY.md
 
 ## Current Position
 
-Phase: 3 of 5 (Orders & Signature Messages)
+Phase: 4 of 5 (Webhooks)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-12 — Phase 2 complete, transitioned to Phase 3
+Last activity: 2026-12-12 — Phase 3 complete, transitioned to Phase 4
 
-Progress: [████░░░░░░] 40% (2 of 5 phases)
+Progress: [██████░░░░] 60% (3 of 5 phases)
 
 ## Performance Metrics
 
@@ -48,6 +48,7 @@ Progress: [████░░░░░░] 40% (2 of 5 phases)
 |-------|-------|-------|----------|
 | 1 | 0 | - | - |
 | 2 | 0 | - | - |
+| 3 | 0 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -74,6 +75,7 @@ Recent decisions affecting current work:
 - [Phase 1 / HELP-01]: Chain pairing returns `(Chain, bool)`; a chain already on the requested side returns itself. `ChainFromID` takes `int64`. (job 013)
 - [Phase 1 / HELP-02]: `IBAN.Valid()` accepts only normalized values; callers use `NormalizeIBAN(s).Valid()`. The name `IBAN` is the string type (D-15); the Phase 2 resource model is `IBANDetails`. (job 014)
 - [Phase 2]: Endpoint methods stay directly on `*Client` (confirms AUTH-06). One `Profile` type with a typed `Kind`; no list-verifications call (read `GetProfile(...).Verifications`). Both accepted in UAT.
+- [Phase 3]: Order builders validate nothing (caller validates before signing); the short IBAN form needs `Valid()`; `PlaceOrder` returns the sent id on every path, never retries, and sets `DecodeError` when the body doesn't echo that id. Re-placement must reuse `result.ID`. (jobs 031, 042, approved by user)
 - [Phase 2 / IBAN-01, ADDR-01]: `RequestIBAN` and `LinkAddress` report 201/202/304 as typed outcomes, one request each; the link message is the constant `LinkAddressMessage`, never caller-supplied.
 
 ### Pending Todos
@@ -106,6 +108,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T15:10:24Z
-Stopped at: Phase 2 complete, ready to plan Phase 3
+Last session: 2026-12-12T17:05:00Z
+Stopped at: Phase 3 complete, ready to plan Phase 4
 Resume file: None

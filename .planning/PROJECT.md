@@ -20,6 +20,7 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 - ✓ Profiles: list, get, create, close, onboarding (KYC share, details, form, verifications), file upload and country list — Phase 2
 - ✓ Addresses: link with Monerium's fixed ownership message, list and get; balances, tokens and pending signatures — Phase 2
 - ✓ IBANs: request (created / pending / not modified), list, get and move — Phase 2
+- ✓ Orders: redeem and cross-chain message builders (one value object for the signed text and the body), `PlaceOrder` with a client-generated id returned on every path and no POST retries, list/get orders, order payments, issue orders and adding payments — Phase 3
 
 ### Active
 
@@ -78,6 +79,9 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 | Endpoint methods directly on `*Client`, no per-resource services | One pattern from AUTH-06 through all of Phase 2; simple surface for callers | ✓ Good (Phase 2) |
 | One `Profile` type with a typed `Kind`, not separate personal/corporate types | The spec's two variants have identical fields; separate Go types would be copies | ✓ Good (accepted in Phase 2 UAT) |
 | No list-verifications call; callers read `GetProfile(...).Verifications` | Monerium exposes only a PATCH that submits verifications | ✓ Good (accepted in Phase 2 UAT) |
+| Order builders validate nothing; the caller validates amount, IBAN and address before signing | Keeps builders pure and the signed text equal to the body; Monerium compares the two | ✓ Good (Phase 3, job 031) |
+| Short IBAN in redeem messages only for a valid IBAN, else the full normalized IBAN | A malformed IBAN must not look clean in the signed text (Phase 1 R-05 condition) | ✓ Good (Phase 3, job 042) |
+| `PlaceOrder` flags a 2xx body that doesn't echo the sent id as `DecodeError`, never as an error | Early warning if Monerium ignores client ids, without inviting a re-post | — Pending (Phase 5 sandbox check) |
 
 ## Evolution
 
@@ -97,4 +101,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-12 after Phase 2*
+*Last updated: 2026-12-12 after Phase 3*

@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Client Foundation & Authentication** - `NewClient`, partner and per-user OAuth2, request core, typed errors, money/enum types, chain and IBAN helpers, test harness (completed 2026-12-12)
 - [x] **Phase 2: Profiles, Addresses & IBANs** - Profiles and onboarding, address linking, IBANs, balances, tokens, pending signatures (completed 2026-12-12)
-- [ ] **Phase 3: Orders & Signature Messages** - Redeem and cross-chain message builders, safe order placement, order tracking, issue orders
+- [x] **Phase 3: Orders & Signature Messages** - Redeem and cross-chain message builders, safe order placement, order tracking, issue orders (completed 2026-12-12)
 - [ ] **Phase 4: Webhooks** - Subscription management, signature verification, typed events, `http.Handler`
 - [ ] **Phase 5: Sandbox Verification & Release** - Live sandbox suite, `moneriumtest` fake server, examples, docs, CI, `v0.1.0`
 
@@ -93,6 +93,6 @@ Phase 1 first. Phases 2 and 3 each depend only on Phase 1 and can run in paralle
 |-------|----------------|--------|-----------|
 | 1. Client Foundation & Authentication | 0/0 | Complete    | 2026-12-12 |
 | 2. Profiles, Addresses & IBANs | 0/0 | Complete    | 2026-12-12 |
-| 3. Orders & Signature Messages | 0/TBD | Not started | - |
+| 3. Orders & Signature Messages | 0/0 | Complete    | 2026-12-12 |
 | 4. Webhooks | 0/TBD | Not started | - |
 | 5. Sandbox Verification & Release | 0/TBD | Not started | - |
