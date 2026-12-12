@@ -12,17 +12,16 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ Client construction `NewClient(env, opts...)`: the environment (sandbox `api.monerium.dev`, production `api.monerium.app`, or a custom base URL) is a required argument; options set the custom `*http.Client` and user agent — Phase 1
+- ✓ OAuth2 `client_credentials` auth with automatic token caching and refresh (via `golang.org/x/oauth2`) — Phase 1
+- ✓ OAuth2 authorization code + PKCE: authorize URL, code exchange, per-user clients that auto-refresh and report refreshed tokens for the caller to persist — Phase 1
+- ✓ Pluggable token source so callers can supply tokens obtained elsewhere — Phase 1
+- ✓ Typed API errors (status, code, message, validation details) that callers can inspect with `errors.As` — Phase 1
 
 ### Active
 
-- [ ] Client construction `NewClient(env, opts...)`: the environment (sandbox `api.monerium.dev`, production `api.monerium.app`, or a custom base URL) is a required argument; options set the custom `*http.Client` and user agent
-- [ ] OAuth2 `client_credentials` auth with automatic token caching and refresh (via `golang.org/x/oauth2`)
-- [ ] OAuth2 authorization code + PKCE: authorize URL, code exchange, per-user clients that auto-refresh and report refreshed tokens for the caller to persist
-- [ ] Pluggable token source so callers can supply tokens obtained elsewhere
 - [ ] Full Monerium v2 API coverage: profiles, addresses, IBANs, orders, balances, tokens, signatures, webhook subscriptions, plus any other v2 resources found during research
 - [ ] Typed request/response models with correct JSON mapping and v2 versioned `Accept` headers
-- [ ] Typed API errors (status, code, message, validation details) that callers can inspect with `errors.As`
 - [ ] List endpoints take typed filter options and return complete typed lists (the v2 API has no pagination)
 - [ ] `context.Context` on every call
 - [ ] Signature message builders for linking addresses and placing redeem orders (the library builds the exact message; the caller signs)
@@ -92,4 +91,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-11 after requirements definition*
+*Last updated: 2026-12-12 after Phase 1*

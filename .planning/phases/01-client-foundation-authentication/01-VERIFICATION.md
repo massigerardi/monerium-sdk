@@ -1,7 +1,7 @@
 ---
 phase: 01-client-foundation-authentication
 verified: 2026-12-12T10:34:06Z
-status: human_needed
+status: passed
 score: 5/5 must-haves verified
 covered_files: [".github/workflows/ci.yml", "AGENTS.md", "amount.go", "amount_test.go", "auth.go", "auth_errors_test.go", "auth_test.go", "authcode.go", "authcode_test.go", "authcontext.go", "authcontext_test.go", "chain.go", "chain_test.go", "client.go", "client_test.go", "doc.go", "environment.go", "errors.go", "errors_test.go", "example_test.go", "exchange.go", "exchange_test.go", "go.mod", "go.sum", "iban.go", "iban_test.go", "options.go", "options_test.go", "redact.go", "redact_test.go", "request.go", "request_body_test.go", "request_test.go", "retry_test.go", "setup_test.go", "tokensource_test.go", "types.go", "types_test.go", "user.go", "user_errors_test.go", "user_test.go"]
 covered_digest: "v4:sha256:301e391cd92525fa30add7686770b60a2579e78a067413f20022c655fe0f567a"

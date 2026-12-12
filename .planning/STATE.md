@@ -1,19 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.1.0
-current_phase: 1
-current_phase_name: Client Foundation & Authentication
-status: phase-complete
-stopped_at: Phase 1 complete (15/15 requirements merged); next: verify Phase 1, then queue Phases 2 and 3
-last_updated: "2026-12-12T18:00:00.000Z"
+current_phase: 2
+current_phase_name: Profiles, Addresses & IBANs
+status: planning
+stopped_at: Phase 1 complete, ready to plan Phase 2
+last_updated: "2026-12-12T10:44:13.806Z"
 last_activity: 2026-12-12
-last_activity_desc: Phase 1 complete, factory jobs 001-015 merged
-state_head: 94dcd7ea04ef0f96092c55ea62b18e4e086841f7
+last_activity_desc: Phase 1 complete, transitioned to Phase 2
+state_head: c6617b3191341561ce60f3570b3969da6c1b2e70
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 0
   completed_plans: 0
+  percent: 20
 ---
 
 # Project State
@@ -23,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-11)
 
 **Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
-**Current focus:** Phase 1 complete; next are Phases 2 and 3 (parallel)
+**Current focus:** Phase 1 complete and verified (UAT 6/6, VERIFICATION passed, SECURITY threats_open 0); next are Phases 2 and 3 (parallel) via `/factory from-gsd 2` and `/factory from-gsd 3`. Open Phase 1 review findings (WR-01..04, WR-06, WR-07, IN-01..06) and non-blocking threats T-01-31..38 are tracked in the phase's 01-REVIEW-DISPOSITION.md and 01-SECURITY.md
 
 ## Current Position
 
-Phase: 1 of 5 (Client Foundation & Authentication) — complete
-Plan: built via /factory (no PLAN.md); 15 of 15 requirements merged (jobs 001-015)
-Status: Phase 1 complete, not yet verified; ROADMAP checkbox still open
-Last activity: 2026-12-12 — CORE-06, AUTH-02..06, HELP-01, HELP-02, QUAL-01 merged. Nothing pushed yet; the new CI workflow (`.github/workflows/ci.yml`) has never run on GitHub.
+Phase: 2 of 5 (Profiles, Addresses & IBANs)
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-12 — Phase 1 complete, transitioned to Phase 2
 
 Progress: [██░░░░░░░░] 20% (1 of 5 phases)
 
@@ -45,7 +46,7 @@ Progress: [██░░░░░░░░] 20% (1 of 5 phases)
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 1 | 0 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -82,7 +83,7 @@ None yet.
 - [Phase 1 follow-up / AUTH-04]: `userTokenSource` holds its lock across the refresh and the caller's `RefreshFunc`, with no deadline; a hung callback blocks every call on that user client. Document in the `ForUser`/`RefreshFunc` godoc that callers must bound the callback with their own deadline, and must not put tokens in the callback's error text (passed through verbatim). (factory security review, job 010)
 - [Phase 1 follow-up / CORE-04 bug]: `unwrapURLError` (`request.go`) strips the outer layers of any error wrapping a `*url.Error`. A `RefreshFunc` or custom `TokenSource` error that wraps a `*url.Error` loses its wrapper and the caller's own error, so `errors.Is` on it fails. Only unwrap `*url.Error` values produced by the SDK's own transport. (factory security review, job 010)
 - [Phase 3 / signature messages]: `NormalizeIBAN` does not strip zero-width characters, so `Short()` can return a clean-looking value from bad input. Message builders must require `Valid()` on the full IBAN before using `Short()`. Callers should show users the normalized IBAN, since uppercasing can map some non-ASCII letters to ASCII. (factory security review, job 014)
-- [Phase 5 / QUAL-04]: CI hardening: add `persist-credentials: false` to `actions/checkout` and pin actions by commit SHA. Confirm on the first GitHub run that both Go versions pass and the log shows `outbound network is blocked` (the AppArmor userns sysctl step may be needed). (factory security review and approver, job 015)
+- [Phase 5 / QUAL-04]: CI hardening: add `persist-credentials: false` to `actions/checkout` and pin actions by commit SHA. First GitHub run (run 48964385069, 2026-12-12) passed on Go 1.26.12 and 1.27.5 with `outbound network is blocked` logged. Also from the Phase 1 code review/security audit: add `timeout-minutes` (WR-06) and govulncheck (01-SECURITY.md R-03, pending user confirmation). (factory security review and approver, job 015)
 - [v0.1.0 / AUTH-03, D-02]: `Exchange` returns `*oauth2.Token`, which prints access and refresh tokens with `%v`; the SDK cannot redact that type. Accepted for now (godoc warns callers); revisit before tagging v0.1.0 whether to return a redacting wrapper. (job 009, approved by user)
 - [v2 / RTRY-01]: `RetryAfter` has no upper cap; any future retry transport must cap it before sleeping. (factory review, job 004)
 - [Phase 3]: Research recommended. The redeem timestamp format (RFC3339 UTC, seconds zeroed) and order `id` dedupe behaviour are unconfirmed. Don't advertise retry safety in godoc until Phase 5 tests them.
@@ -101,5 +102,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-12T18:00:00.000Z
-Stopped at: Phase 1 complete (15/15 merged); next: /gsd-verify-work 1, then /factory from-gsd 2 and 3
+Stopped at: Phase 1 complete, ready to plan Phase 2
 Resume file: None
