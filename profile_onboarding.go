@@ -19,8 +19,8 @@ type ShareProfileKYCRequest struct {
 	Kind ProfileKind
 	// Token is the Sumsub applicant token. It is a credential: it is sent to
 	// Monerium but replaced by [REDACTED] when the request is printed or
-	// logged.
-	Token string
+	// logged, and left out of encoding/json output. Decoding JSON ignores it.
+	Token string `json:"-"`
 }
 
 // shareKYCToken is the token object of the POST /profiles/{profile}/share
