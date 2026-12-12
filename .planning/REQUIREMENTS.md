@@ -46,7 +46,7 @@
 ### Orders
 
 - [x] **ORDR-01**: Developer can build a redeem order from one value object that produces both the exact signature message (`Send <CUR> <amount> to <IBAN> at <RFC3339 UTC>`) and the request body. The time is injected, the currency is uppercase in the message, and the IBAN is normalized.
-- [ ] **ORDR-02**: Developer can build a cross-chain order the same way (`Send <CUR> <amount> to <address> on <chain> at <time>`).
+- [x] **ORDR-02**: Developer can build a cross-chain order the same way (`Send <CUR> <amount> to <address> on <chain> at <time>`).
 - [ ] **ORDR-03**: Developer can place an order. The result distinguishes a placed order (200) from accepted-but-pending (202, no order body) and always carries the client-generated UUID `id`.
 - [ ] **ORDR-04**: Developer can list orders with typed filters and get an order by id.
 - [ ] **ORDR-05**: Developer can list payments for an order.
@@ -127,7 +127,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | IBAN-02 | Phase 2 | Complete |
 | IBAN-03 | Phase 2 | Complete |
 | ORDR-01 | Phase 3 | Complete |
-| ORDR-02 | Phase 3 | Pending |
+| ORDR-02 | Phase 3 | Complete |
 | ORDR-03 | Phase 3 | Pending |
 | ORDR-04 | Phase 3 | Pending |
 | ORDR-05 | Phase 3 | Pending |
