@@ -15,7 +15,7 @@ type AuthCodeOptions struct {
 	Email string
 	// Address is a wallet address to link during consent.
 	Address string
-	// Signature is the caller's signature of the link-address message for
+	// Signature is the caller's signature of [LinkAddressMessage] for
 	// Address. The SDK never signs anything.
 	Signature string
 	// Chain is the chain of Address. It is sent unchanged.
