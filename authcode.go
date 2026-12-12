@@ -2,7 +2,7 @@ package monerium
 
 import (
 	"crypto/rand"
-	"errors"
+	"fmt"
 	"strings"
 
 	"golang.org/x/oauth2"
@@ -48,7 +48,7 @@ type AuthCodeRequest struct {
 // I/O. It returns an error when the client has no [WithCredentials] or
 // Credentials.RedirectURL is empty.
 func (c *Client) AuthCodeURL(opts AuthCodeOptions) (AuthCodeRequest, error) {
-	if err := c.checkAuthCodeConfig(); err != nil {
+	if err := c.checkAuthCodeConfig("AuthCodeURL"); err != nil {
 		return AuthCodeRequest{}, err
 	}
 	config := oauth2.Config{
@@ -62,14 +62,14 @@ func (c *Client) AuthCodeURL(opts AuthCodeOptions) (AuthCodeRequest, error) {
 	return AuthCodeRequest{URL: config.AuthCodeURL(state, params...), State: state, Verifier: verifier}, nil
 }
 
-// checkAuthCodeConfig returns an error when the client lacks the client ID
-// or redirect URL the authorization URL needs.
-func (c *Client) checkAuthCodeConfig() error {
+// checkAuthCodeConfig returns an error naming method when the client lacks
+// the client ID or redirect URL the authorization-code flow needs.
+func (c *Client) checkAuthCodeConfig(method string) error {
 	if c.clientID == "" {
-		return errors.New("monerium: AuthCodeURL needs a client ID: pass WithCredentials")
+		return fmt.Errorf("monerium: %s needs a client ID: pass WithCredentials", method)
 	}
 	if strings.TrimSpace(c.redirectURL) == "" {
-		return errors.New("monerium: AuthCodeURL needs Credentials.RedirectURL")
+		return fmt.Errorf("monerium: %s needs Credentials.RedirectURL", method)
 	}
 	return nil
 }
