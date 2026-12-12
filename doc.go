@@ -142,7 +142,11 @@
 // injected through At and never read from the clock, the currency is
 // uppercased in the message, and the IBAN is normalized. The SDK never
 // signs: sign the message with your own wallet and pass the signature to
-// Request.
+// Request. A [CrossChainOrder] works the same way for moving tokens to an
+// address on another chain: [CrossChainOrder.Message] gives
+// "Send <CUR> <amount> to <address> on <chain> at <time>" and
+// [CrossChainOrder.Request] gives the body with a chain counterpart. Its
+// addresses and chains are sent exactly as given.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
