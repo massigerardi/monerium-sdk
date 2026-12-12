@@ -151,3 +151,23 @@ func ExampleClient_GetOrder() {
 	}
 	fmt.Println("order", order.ID, "is", order.State)
 }
+
+func ExampleClient_ListOrderPayments() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	payments, err := client.ListOrderPayments(context.Background(), "1f9b8a2e-3c4d-4e5f-8a6b-7c8d9e0f1a2b")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("payments:", payments.Total)
+	for _, payment := range payments.Payments {
+		fmt.Println(payment.Direction, payment.Type, payment.Amount, payment.Reference, payment.Meta.ProcessedAt)
+	}
+}
