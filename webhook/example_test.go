@@ -1,6 +1,7 @@
 package webhook_test
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -57,4 +58,29 @@ func ExampleParse() {
 	// Output:
 	// msg_2b4Yy9sT0bLzX8kZr1PqRwNm order.updated
 	// 96cb9a1c-4058-11ef-b0e6-4a2b9a5e8f10 processed
+}
+
+func ExampleHandler() {
+	verifier, err := webhook.NewVerifier("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw")
+	if err != nil {
+		log.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/monerium/webhooks", webhook.Handler(verifier, func(ctx context.Context, event *webhook.Event) error {
+		// Monerium retries a delivery with the same event.ID, so dedup on
+		// it. Returning an error answers 500, which makes Monerium retry.
+		switch event.Type {
+		case monerium.WebhookEventOrderCreated, monerium.WebhookEventOrderUpdated:
+			order, err := event.Order()
+			if err != nil {
+				return err
+			}
+			log.Println("order", order.ID, order.State)
+		default:
+			// Event types without an accessor: read event.Data directly.
+		}
+		return nil
+	}))
+	// Serve mux with your HTTP server, for example
+	// http.ListenAndServe(":8080", mux).
 }

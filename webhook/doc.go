@@ -2,13 +2,25 @@
 //
 // Monerium signs every delivery with the "whsec_" secret given to
 // monerium.Client.CreateWebhookSubscription, following the Standard Webhooks
-// scheme. Build a [Verifier] once from that secret with [NewVerifier], then
-// call [Verifier.Verify] for each delivery with the request headers and the
-// raw request body bytes, before any JSON decoding:
+// scheme. Build a [Verifier] once from that secret with [NewVerifier].
+//
+// [Handler] is the drop-in way to receive deliveries: mount it at the
+// subscription URL with the verifier and a function that gets each [Event].
+// It reads at most [MaxBodyBytes] of the body and answers 400 for a body it
+// cannot read or parse, 401 for a bad signature, 500 when the function
+// returns an error and 200 when it returns nil. It acknowledges
+// subscription.created with 200 without calling the function, so Monerium
+// can create the subscription.
+//
+//	mux.Handle("/monerium/webhooks", webhook.Handler(verifier, handle))
+//
+// To handle requests yourself, call [Verifier.Verify] for each delivery with
+// the request headers and the raw request body bytes, before any JSON
+// decoding, and read the body with a bounded reader:
 //
 //	verifier, err := webhook.NewVerifier(secret)
 //	...
-//	body, err := io.ReadAll(r.Body)
+//	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, webhook.MaxBodyBytes))
 //	...
 //	if err := verifier.Verify(r.Header, body); err != nil {
 //		// Reject the delivery.
@@ -25,10 +37,11 @@
 // Signatures are compared in constant time.
 //
 // Once Verify succeeds, call [Parse] with the same header and raw body to get
-// an [Event]. Its ID is the webhook-id header, which Monerium reuses when it
-// retries a delivery, so use it to dedup deliveries. Switch on [Event.Type]
-// and decode the payload with [Event.Order], [Event.Profile] or [Event.IBAN],
-// which return the monerium package's models:
+// an [Event]: Verify must run before Parse, on the same bytes. Its ID is the
+// webhook-id header, which Monerium reuses when it retries a delivery, so use
+// it to dedup deliveries. Switch on [Event.Type] and decode the payload with
+// [Event.Order], [Event.Profile] or [Event.IBAN], which return the monerium
+// package's models:
 //
 //	event, err := webhook.Parse(r.Header, body)
 //	...
