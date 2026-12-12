@@ -68,26 +68,34 @@ func (s redactingTokenSource) Token() (*oauth2.Token, error) {
 	if err == nil || !errors.As(err, &retrieveErr) {
 		return token, err
 	}
-	return nil, s.sanitize(retrieveErr)
+	return nil, sanitizeRetrieveError(retrieveErr, s.secret)
 }
 
-// sanitize returns a copy of retrieveErr with the secret replaced in its
-// body and error parameters, and without the original token request.
-func (s redactingTokenSource) sanitize(retrieveErr *oauth2.RetrieveError) *oauth2.RetrieveError {
+// sanitizeRetrieveError returns a copy of retrieveErr with every secret
+// replaced in its body and error parameters, and without the original token
+// request.
+func sanitizeRetrieveError(retrieveErr *oauth2.RetrieveError, secrets ...string) *oauth2.RetrieveError {
 	return &oauth2.RetrieveError{
 		Response:         withoutRequestBody(retrieveErr.Response),
-		Body:             []byte(s.redact(string(retrieveErr.Body))),
-		ErrorCode:        s.redact(retrieveErr.ErrorCode),
-		ErrorDescription: s.redact(retrieveErr.ErrorDescription),
-		ErrorURI:         s.redact(retrieveErr.ErrorURI),
+		Body:             []byte(redactSecrets(string(retrieveErr.Body), secrets)),
+		ErrorCode:        redactSecrets(retrieveErr.ErrorCode, secrets),
+		ErrorDescription: redactSecrets(retrieveErr.ErrorDescription, secrets),
+		ErrorURI:         redactSecrets(retrieveErr.ErrorURI, secrets),
 	}
 }
 
-// redact replaces every occurrence of the secret, raw or query-escaped, in
-// text with [REDACTED].
-func (s redactingTokenSource) redact(text string) string {
-	text = strings.ReplaceAll(text, s.secret, redacted)
-	return strings.ReplaceAll(text, url.QueryEscape(s.secret), redacted)
+// redactSecrets replaces every occurrence of each non-empty secret, raw or
+// query-escaped, in text with [REDACTED]. Empty secrets are skipped, because
+// replacing an empty string would insert [REDACTED] between every character.
+func redactSecrets(text string, secrets []string) string {
+	for _, secret := range secrets {
+		if secret == "" {
+			continue
+		}
+		text = strings.ReplaceAll(text, secret, redacted)
+		text = strings.ReplaceAll(text, url.QueryEscape(secret), redacted)
+	}
+	return text
 }
 
 // withoutRequestBody returns a shallow copy of resp whose Request keeps only
