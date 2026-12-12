@@ -116,6 +116,8 @@
 // [Client.ListAddresses] lists linked addresses, optionally filtered by
 // profile and chain with [ListAddressesOptions], and [Client.GetAddress] gets
 // one; both return [Address] values with the chains each address is linked on.
+// [Client.GetBalances] returns an address's balances on a chain, optionally
+// for specific currencies (Monerium defaults to eur), as [Amount] strings.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
