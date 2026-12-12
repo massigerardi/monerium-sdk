@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // secretPrefix starts every Monerium webhook secret.
@@ -22,21 +23,24 @@ const redacted = "[REDACTED]"
 
 // ErrInvalidSignature is matched with [errors.Is] by every error
 // [Verifier.Verify] returns: a missing signing header, no matching v1
-// signature or a verifier not built by [NewVerifier].
+// signature, a webhook-timestamp rejected by the [WithTolerance] check or a
+// verifier not built by [NewVerifier].
 var ErrInvalidSignature = errors.New("monerium: invalid webhook signature")
 
 // Verifier checks the signatures of Monerium webhook deliveries. It holds
-// the decoded webhook secret, is immutable after [NewVerifier] builds it and
-// is safe for concurrent use.
+// the decoded webhook secret and the timestamp tolerance, is immutable after
+// [NewVerifier] builds it and is safe for concurrent use.
 type Verifier struct {
-	key []byte
+	key       []byte
+	tolerance time.Duration
 }
 
 // NewVerifier returns a [Verifier] for secret, the "whsec_" secret given to
 // monerium.Client.CreateWebhookSubscription. It returns an error when secret
 // does not start with "whsec_", or the rest is not valid standard base64 or
-// decodes to no bytes. Errors never contain the secret.
-func NewVerifier(secret string) (*Verifier, error) {
+// decodes to no bytes. Errors never contain the secret. opts, such as
+// [WithTolerance], are applied after the secret is validated.
+func NewVerifier(secret string, opts ...VerifierOption) (*Verifier, error) {
 	encoded, found := strings.CutPrefix(secret, secretPrefix)
 	if !found {
 		return nil, errors.New("monerium: webhook secret does not start with " + secretPrefix)
@@ -48,7 +52,11 @@ func NewVerifier(secret string) (*Verifier, error) {
 	if len(key) == 0 {
 		return nil, errors.New("monerium: webhook secret is empty after " + secretPrefix)
 	}
-	return &Verifier{key: key}, nil
+	verifier := &Verifier{key: key}
+	for _, opt := range opts {
+		opt(verifier)
+	}
+	return verifier, nil
 }
 
 // Verify returns nil when the delivery with header and body is authentic.
@@ -56,9 +64,11 @@ func NewVerifier(secret string) (*Verifier, error) {
 // signature covers the exact bytes Monerium sent. The webhook-signature
 // header may hold several space-separated "v1,<signature>" entries; the
 // delivery passes if any one of them matches, and entries of other versions
-// are ignored. Signatures are compared in constant time. Verify does not
-// check the age of webhook-timestamp. Every error it returns matches
-// [ErrInvalidSignature].
+// are ignored. Signatures are compared in constant time. The age of
+// webhook-timestamp is not checked by default; with [WithTolerance], after a
+// signature matches, Verify rejects a webhook-timestamp that is not a plain
+// integer of Unix seconds or lies outside the window. Every error it returns
+// matches [ErrInvalidSignature].
 func (v *Verifier) Verify(header http.Header, body []byte) error {
 	if v == nil || len(v.key) == 0 {
 		return fmt.Errorf("%w: verifier has no key, build it with NewVerifier", ErrInvalidSignature)
@@ -75,17 +85,25 @@ func (v *Verifier) Verify(header http.Header, body []byte) error {
 	if err != nil {
 		return err
 	}
-	expected := sign(v.key, id, timestamp, body)
+	if !matchesSignature(signatures, sign(v.key, id, timestamp, body)) {
+		return fmt.Errorf("%w: no matching %s signature", ErrInvalidSignature, signatureVersion)
+	}
+	return v.checkTimestamp(timestamp)
+}
+
+// matchesSignature reports whether any v1 entry of the webhook-signature
+// header value signatures equals expected, compared in constant time.
+func matchesSignature(signatures string, expected []byte) bool {
 	for _, entry := range strings.Fields(signatures) {
 		version, signature, found := strings.Cut(entry, ",")
 		if !found || version != signatureVersion {
 			continue
 		}
 		if hmac.Equal([]byte(signature), expected) {
-			return nil
+			return true
 		}
 	}
-	return fmt.Errorf("%w: no matching %s signature", ErrInvalidSignature, signatureVersion)
+	return false
 }
 
 // requiredHeader returns the value of the header name, or an error when it
@@ -109,17 +127,17 @@ func sign(key []byte, id, timestamp string, body []byte) []byte {
 // String returns v with the secret replaced by [REDACTED], so %v, %+v, %s
 // and %q never print it.
 func (v Verifier) String() string {
-	return "{Secret:" + redacted + "}"
+	return "{Secret:" + redacted + " Tolerance:" + v.tolerance.String() + "}"
 }
 
 // GoString returns v as Go syntax with the secret replaced by [REDACTED], so
 // %#v never prints it.
 func (v Verifier) GoString() string {
-	return fmt.Sprintf("webhook.Verifier{Secret:%q}", redacted)
+	return fmt.Sprintf("webhook.Verifier{Secret:%q, Tolerance:%d}", redacted, int64(v.tolerance))
 }
 
 // LogValue implements [slog.LogValuer]. It logs v as a group with the secret
-// replaced by [REDACTED].
+// replaced by [REDACTED] and the tolerance.
 func (v Verifier) LogValue() slog.Value {
-	return slog.GroupValue(slog.String("Secret", redacted))
+	return slog.GroupValue(slog.String("Secret", redacted), slog.Duration("Tolerance", v.tolerance))
 }
