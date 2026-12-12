@@ -130,6 +130,10 @@
 // Its [IBANRequestResult]'s Outcome tells created, pending (202, finished
 // through the iban.updated webhook) and not modified (304, the profile
 // already has an IBAN) apart; the 304 is a result, not an error.
+// [Client.ListIBANs] lists IBANs, optionally filtered by profile and chain
+// with [ListIBANsOptions], and [Client.GetIBAN] gets one; both return
+// [IBANDetails] values with the address and chain each IBAN routes incoming
+// EUR to and its state.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
@@ -180,7 +184,8 @@
 // Bank account numbers are [IBAN] values. Normalize user-entered IBANs with
 // [NormalizeIBAN] before sending them to the API, and check them with
 // [IBAN.Valid]. [IBAN.Short] gives the short form, such as "EE12...2602",
-// accepted in order signature messages. The SDK never shortens or rewrites an
-// IBAN on its own: it sends the value you pass and returns the value Monerium
-// sent.
+// accepted in order signature messages. The SDK never shortens an IBAN on its
+// own. It normalizes an IBAN it puts in a URL path, such as
+// [Client.GetIBAN]'s, with [NormalizeIBAN], and returns IBANs exactly as
+// Monerium sent them.
 package monerium
