@@ -35,6 +35,7 @@ type Credentials struct {
 // The client fetches an access token from the environment's /auth/token on
 // the first request, caches it and fetches a new one when it expires. Empty
 // or whitespace-only values are rejected, and the error never contains them.
+// It cannot be combined with [WithTokenSource].
 func WithCredentials(c Credentials) Option {
 	return func(cfg *clientConfig) error {
 		if strings.TrimSpace(c.ClientID) == "" {
@@ -46,6 +47,41 @@ func WithCredentials(c Credentials) Option {
 		cfg.credentials = c
 		return nil
 	}
+}
+
+// WithTokenSource makes the client send a token from source, an
+// [oauth2.TokenSource] that obtains tokens elsewhere, instead of using the
+// built-in flows. It cannot be combined with [WithCredentials].
+//
+// The source is wrapped so a token is reused until it expires; a token with
+// a zero Expiry is reused forever. Token is called without the call's
+// context, so cancelling a call does not cancel a token fetch in progress.
+// The token is sent as a bearer token, only to the environment's host. An
+// error from the source fails the call, and nothing is retried. A nil
+// source is rejected.
+func WithTokenSource(source oauth2.TokenSource) Option {
+	return func(cfg *clientConfig) error {
+		if source == nil {
+			return errors.New("token source is nil")
+		}
+		cfg.tokenSource = source
+		return nil
+	}
+}
+
+// checkAuthentication returns an error when cfg sets both partner
+// credentials and a custom token source.
+func checkAuthentication(cfg clientConfig) error {
+	if cfg.tokenSource != nil && cfg.credentials != (Credentials{}) {
+		return errors.New("monerium: invalid option: WithCredentials and WithTokenSource cannot be combined")
+	}
+	return nil
+}
+
+// newTokenSourceHTTPClient returns a copy of base that adds a token from
+// source, reused until it expires, to every request.
+func newTokenSourceHTTPClient(base *http.Client, source oauth2.TokenSource) *http.Client {
+	return newAuthorizedHTTPClient(base, redactingTokenSource{source: oauth2.ReuseTokenSource(nil, source)})
 }
 
 // newPartnerHTTPClient returns a copy of base that adds a partner access

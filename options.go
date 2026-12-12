@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"golang.org/x/oauth2"
 )
 
 // Option configures a [Client] in [NewClient]. Options run in the order
@@ -16,6 +18,7 @@ type clientConfig struct {
 	httpClient  *http.Client
 	userAgent   string
 	credentials Credentials
+	tokenSource oauth2.TokenSource
 }
 
 // WithHTTPClient makes the client send requests through c.
@@ -23,8 +26,8 @@ type clientConfig struct {
 // The SDK keeps its own shallow copy of c and never modifies the caller's
 // client. The caller's Transport, Timeout, Jar and CheckRedirect are used as
 // given, so this is the hook for proxies, custom timeouts and instrumentation.
-// With [WithCredentials], redirects to another scheme or host are refused
-// before CheckRedirect is called.
+// With [WithCredentials] or [WithTokenSource], redirects to another scheme or
+// host are refused before CheckRedirect is called.
 // Without this option, the client uses its own *http.Client with a 30-second
 // timeout. A nil c is rejected.
 func WithHTTPClient(c *http.Client) Option {
