@@ -4,6 +4,10 @@ package monerium
 // [RedeemOrder.Request] or [CrossChainOrder.Request] rather than by hand, so
 // the signed Message and the fields it describes match.
 type PlaceOrderRequest struct {
+	// ID is the order's UUID, chosen by the caller. When it is empty,
+	// [Client.PlaceOrder] generates a random UUIDv4. The builders leave it
+	// empty.
+	ID string `json:"id,omitempty"`
 	// Kind is whether the order is a redeem or an issue.
 	Kind OrderKind `json:"kind"`
 	// Address is the linked wallet address the order is for.

@@ -30,8 +30,9 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 }
 
 // doStatus is do that also returns the 2xx status code of the response, for
-// endpoints whose 2xx statuses mean different outcomes. On error the status
-// is 0.
+// endpoints whose 2xx statuses mean different outcomes. When a 2xx response
+// body fails to decode, the status is that 2xx code alongside the error, so
+// the caller knows the request succeeded; on any other error it is 0.
 func (c *Client) doStatus(ctx context.Context, method, path string, query url.Values, body, out any) (int, error) {
 	req, err := c.newRequest(ctx, method, path, query, body)
 	if err != nil {
@@ -54,7 +55,8 @@ func (c *Client) doEncoded(ctx context.Context, method, path, contentType string
 
 // receive sends req once, decodes a 2xx JSON response into out, unless out
 // is nil, and returns the 2xx status code. Any other status returns an
-// *APIError. On error the status is 0.
+// *APIError. A decode error comes with the 2xx status code; any other error
+// with status 0.
 func (c *Client) receive(req *http.Request, out any) (int, error) {
 	resp, err := c.send(req)
 	if err != nil {
@@ -69,7 +71,7 @@ func (c *Client) receive(req *http.Request, out any) (int, error) {
 	}
 	err = json.NewDecoder(resp.Body).Decode(out)
 	if err != nil && !errors.Is(err, io.EOF) {
-		return 0, fmt.Errorf("monerium: %s %s: decode response: %w", req.Method, req.URL.Path, err)
+		return resp.StatusCode, fmt.Errorf("monerium: %s %s: decode response: %w", req.Method, req.URL.Path, err)
 	}
 	return resp.StatusCode, nil
 }
