@@ -1,7 +1,9 @@
 package monerium_test
 
 import (
+	"context"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/massigerardi/monerium-sdk"
@@ -45,4 +47,55 @@ func ExampleCrossChainOrder() {
 	//	body := order.Request(signature)
 	fmt.Println(order.Message())
 	// Output: Send EUR 1.23 to 0x4B4c34f35b0Bb9Af56418FAdD4677ce45ADF7760 on ethereum at 2024-07-12T12:02:49Z
+}
+
+func ExampleClient_PlaceOrder() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Validate what goes into the signed message before showing it to the
+	// user: the amount (plus your own limits), the IBAN, and that the
+	// address is the user's linked wallet address.
+	amount, err := monerium.ParseAmount("1.23")
+	if err != nil {
+		log.Fatal(err)
+	}
+	iban := monerium.IBAN("EE12 7310 1381 5551 2606 6826 02")
+	if !iban.Valid() {
+		log.Fatal("invalid IBAN")
+	}
+	order := monerium.RedeemOrder{
+		Address:  "0x-your-linked-wallet-address",
+		Chain:    monerium.ChainSepolia,
+		Currency: monerium.CurrencyEUR,
+		Amount:   amount,
+		IBAN:     iban,
+		Details: monerium.CounterpartDetails{
+			FirstName: "Jane",
+			LastName:  "Doe",
+			Country:   "IS",
+		},
+		At: time.Now(),
+	}
+	// Have the user sign order.Message() with the wallet at order.Address.
+	signature := "0x-signature-of-order-message"
+
+	result, err := client.PlaceOrder(context.Background(), order.Request(signature))
+	if err != nil {
+		// The request is never retried. Keep result.ID and look the order
+		// up by it before placing it again.
+		log.Printf("place order %s: %v", result.ID, err)
+		return
+	}
+	if result.Pending {
+		fmt.Println("order", result.ID, "is waiting for its Safe/multisig signature")
+		return
+	}
+	fmt.Println("order", result.Order.ID, "is", result.Order.State)
 }

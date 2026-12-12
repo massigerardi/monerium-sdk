@@ -146,7 +146,14 @@
 // address on another chain: [CrossChainOrder.Message] gives
 // "Send <CUR> <amount> to <address> on <chain> at <time>" and
 // [CrossChainOrder.Request] gives the body with a chain counterpart. Its
-// addresses and chains are sent exactly as given.
+// addresses and chains are sent exactly as given. [Client.PlaceOrder] sends
+// the body and returns a [PlaceOrderResult]. Every order is sent with an ID,
+// the caller's or a generated UUIDv4, and the result carries it even when
+// PlaceOrder returns an error. A 202 answer is Pending with no order: it
+// waits for a Safe/multisig signature. The POST is never retried, so after
+// a failure look the order up by its ID before placing it again. The
+// builders validate nothing, so validate the amount, address and IBAN
+// before showing the message to the user for signing.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
