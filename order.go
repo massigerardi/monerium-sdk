@@ -5,7 +5,8 @@ import (
 	"time"
 )
 
-// Order is a Monerium order, as returned when an order is placed.
+// Order is a Monerium order, as returned by [Client.PlaceOrder],
+// [Client.ListOrders] and [Client.GetOrder].
 type Order struct {
 	// ID is the order's UUID.
 	ID string `json:"id"`
