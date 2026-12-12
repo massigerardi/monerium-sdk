@@ -97,5 +97,11 @@ func ExampleClient_PlaceOrder() {
 		fmt.Println("order", result.ID, "is waiting for its Safe/multisig signature")
 		return
 	}
+	if result.DecodeError != nil {
+		// The order was placed, but its body did not decode. Do not place
+		// it again; look it up by result.ID.
+		log.Printf("order %s placed: %v", result.ID, result.DecodeError)
+		return
+	}
 	fmt.Println("order", result.Order.ID, "is", result.Order.State)
 }
