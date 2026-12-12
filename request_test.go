@@ -203,6 +203,18 @@ func TestDoStatusReportsSuccessStatus(t *testing.T) {
 	}
 }
 
+func TestDoStatusReportsStatusOnDecodeError(t *testing.T) {
+	client := startHeaderServer(t, http.StatusOK, nil, "<html>not JSON</html>")
+	var out map[string]any
+	got, err := client.doStatus(t.Context(), http.MethodPost, "/x", nil, nil, &out)
+	if prefix := "monerium: POST /x: decode response: "; err == nil || !strings.HasPrefix(err.Error(), prefix) {
+		t.Errorf("doStatus error = %v, want one starting with %q", err, prefix)
+	}
+	if got != http.StatusOK {
+		t.Errorf("doStatus status = %d, want %d", got, http.StatusOK)
+	}
+}
+
 // assertContextError checks that err matches target and starts with prefix.
 func assertContextError(t *testing.T, err, target error, prefix string) {
 	t.Helper()
