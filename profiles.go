@@ -63,3 +63,28 @@ func (c *Client) GetProfile(ctx context.Context, profileID string) (*Profile, er
 	}
 	return &out, nil
 }
+
+// CreateProfileRequest is the body of [Client.CreateProfile].
+type CreateProfileRequest struct {
+	// Kind is whether the new profile is personal or corporate. Monerium
+	// requires it, and it cannot be changed later.
+	Kind ProfileKind `json:"kind"`
+	// ID is an optional profile ID (a UUID) chosen by the partner. When it
+	// is empty it is left out and Monerium picks the ID.
+	ID string `json:"id,omitempty"`
+}
+
+// CreateProfile calls POST /profiles and returns the new profile. It is a
+// whitelabel (partner) endpoint. The profile's Kind cannot be changed later.
+// When req.ID is set and a profile with that ID already exists, Monerium
+// answers 409 and CreateProfile returns an [*APIError] whose StatusCode is
+// [http.StatusConflict]; fetch the existing profile with [Client.GetProfile].
+// The SDK sends the request once and never retries it. A non-2xx response
+// returns an [*APIError].
+func (c *Client) CreateProfile(ctx context.Context, req CreateProfileRequest) (*Profile, error) {
+	var out Profile
+	if err := c.do(ctx, http.MethodPost, "/profiles", nil, req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
