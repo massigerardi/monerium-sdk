@@ -158,9 +158,13 @@
 // transaction hash, profile, memo and state, and [Client.GetOrder] gets one
 // by ID. [Client.ListOrderPayments] lists the payments Monerium processed for
 // an order, such as the SEPA payout of a redeem order and any refund, with
-// their references for reconciliation. The builders validate nothing, so
-// validate the amount, address and IBAN before showing the message to the
-// user for signing.
+// their references for reconciliation. [IssueOrder] (Beta, needs the
+// application's order.create.issue scope) builds an unsigned issue order
+// that mints tokens for a payment the application received outside
+// Monerium; Monerium processes it only after [Client.AddOrderPayment] adds
+// that payment, which is allowed once per order. The builders validate
+// nothing, so validate the amount, address and IBAN before showing the
+// message to the user for signing.
 //
 // Partners receive events through webhook subscriptions.
 // [Client.CreateWebhookSubscription] subscribes a URL to [WebhookEventType]s
