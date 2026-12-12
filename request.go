@@ -21,8 +21,9 @@ const (
 )
 
 // do sends one request and decodes a 2xx JSON response into out, unless out
-// is nil. Any other status returns an *APIError. path is an escaped API path
-// starting with "/". The request is sent exactly once; the core never retries.
+// is nil. An empty 2xx body decodes to nothing and leaves out unchanged. Any
+// other status returns an *APIError. path is an escaped API path starting
+// with "/". The request is sent exactly once; the core never retries.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body, out any) error {
 	req, err := c.newRequest(ctx, method, path, query, body)
 	if err != nil {
@@ -34,12 +35,13 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	defer drainAndClose(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return newAPIError(resp)
+		return newAPIError(req, resp)
 	}
 	if out == nil {
 		return nil
 	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	err = json.NewDecoder(resp.Body).Decode(out)
+	if err != nil && !errors.Is(err, io.EOF) {
 		return fmt.Errorf("monerium: %s %s: decode response: %w", req.Method, req.URL.Path, err)
 	}
 	return nil

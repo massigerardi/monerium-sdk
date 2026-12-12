@@ -155,7 +155,7 @@ func TestDoNilOutIgnoresBody(t *testing.T) {
 }
 
 func TestDoRejectsInvalidJSON(t *testing.T) {
-	for name, responseBody := range map[string]string{"invalid": "{not json", "empty": ""} {
+	for name, responseBody := range map[string]string{"invalid": "{not json", "truncated": `{"id":`} {
 		t.Run(name, func(t *testing.T) {
 			srv, _ := startCaptureServer(t, http.StatusOK, responseBody)
 			client := newServerClient(t, srv.URL)

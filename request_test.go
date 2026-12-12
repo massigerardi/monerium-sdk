@@ -173,6 +173,21 @@ func TestDoDeadlineWhileReadingBody(t *testing.T) {
 	}
 }
 
+func TestDoEmptySuccessBody(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusCreated, http.StatusAccepted, http.StatusNoContent} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			client := startHeaderServer(t, status, nil, "")
+			var out map[string]any
+			if err := client.do(t.Context(), http.MethodPost, "/x", nil, nil, &out); err != nil {
+				t.Fatalf("do error = %v, want nil", err)
+			}
+			if out != nil {
+				t.Errorf("out = %v, want nil", out)
+			}
+		})
+	}
+}
+
 // assertContextError checks that err matches target and starts with prefix.
 func assertContextError(t *testing.T, err, target error, prefix string) {
 	t.Helper()
