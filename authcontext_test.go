@@ -102,21 +102,14 @@ func TestAuthContextReusesPartnerToken(t *testing.T) {
 }
 
 func TestAuthContextRequestShape(t *testing.T) {
-	srv, captured := startCaptureServer(t, http.StatusOK, authContextBody)
-	client := newServerClient(t, srv.URL)
+	client, captured := startCaptureClient(t, http.StatusOK, authContextBody)
 	getAuthContext(t, client)
 
-	got := <-captured
-	if got.method != http.MethodGet || got.url.Path != "/auth/context" {
-		t.Errorf("request = %s %s, want GET /auth/context", got.method, got.url.Path)
-	}
-	if got.url.RawQuery != "" || got.body != "" {
-		t.Errorf("query = %q, body = %q, want both empty", got.url.RawQuery, got.body)
-	}
-	assertHeader(t, got.header, "Accept", acceptHeaderV2)
-	if userAgent := got.header.Get("User-Agent"); !strings.HasPrefix(userAgent, "monerium-sdk-go/") {
-		t.Errorf("User-Agent = %q, want one starting with monerium-sdk-go/", userAgent)
-	}
+	assertRequest(t, <-captured, wantRequest{
+		method:        http.MethodGet,
+		path:          "/auth/context",
+		authorization: "Bearer " + captureToken,
+	})
 }
 
 func TestAuthContextForUser(t *testing.T) {

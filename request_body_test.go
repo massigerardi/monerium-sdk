@@ -108,11 +108,12 @@ func TestDoSendsJSONBody(t *testing.T) {
 	if err := client.do(t.Context(), http.MethodPost, "/orders", nil, body, nil); err != nil {
 		t.Fatalf("do error = %v", err)
 	}
-	got := <-captured
-	assertHeader(t, got.header, "Content-Type", "application/json")
-	if want := `{"amount":"10","chain":"gnosis"}`; got.body != want {
-		t.Errorf("body = %q, want %q", got.body, want)
-	}
+	assertRequest(t, <-captured, wantRequest{
+		method:      http.MethodPost,
+		path:        "/orders",
+		contentType: "application/json",
+		body:        `{"amount":"10","chain":"gnosis"}`,
+	})
 }
 
 func TestDoSendsNoBodyWithoutInput(t *testing.T) {
