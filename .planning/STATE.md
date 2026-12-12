@@ -3,11 +3,11 @@ gsd_state_version: "1.0"
 milestone: v0.1.0
 current_phase: 1
 current_phase_name: Client Foundation & Authentication
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-12-11T17:30:00.555Z"
-last_activity: 2026-12-11
-last_activity_desc: Roadmap created (5 phases, 45/45 v1 requirements mapped)
+status: executing
+stopped_at: Session resumed, proceeding to /factory next (CORE-06)
+last_updated: "2026-12-12T09:00:00.000Z"
+last_activity: 2026-12-12
+last_activity_desc: Phase 1 at 6/15 requirements (factory jobs 001-006 merged)
 state_head: 94dcd7ea04ef0f96092c55ea62b18e4e086841f7
 progress:
   total_phases: 5
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-11)
 ## Current Position
 
 Phase: 1 of 5 (Client Foundation & Authentication)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-12-11 — Roadmap created (5 phases, 45/45 v1 requirements mapped)
+Plan: built via /factory (no PLAN.md); 6 of 15 requirements merged
+Status: In progress
+Last activity: 2026-12-12 — CORE-01..05 and AUTH-01 merged; next: CORE-06
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -77,6 +77,7 @@ None yet.
 - [Phase 1+ / all endpoint jobs]: `newRequest` joins `baseURL + path` and trusts `path` to start with `/`; a missing slash could send the request (and token) to another host. Add a leading-`/` check in `newRequest`, and escape every id in a path with `url.PathEscape`. (factory review, job 003)
 - [Phase 1 / AUTH-01]: Map token-endpoint failures (`*oauth2.RetrieveError`) into `*APIError`, keeping the original in the chain (D-12). `newAPIError` assumes `resp.Request` is set; set it on any response the SDK builds itself. (job 004)
 - [Phase 1 / CORE-06]: `APIError.Error()` includes Monerium's `status` and `message` verbatim, and `Body`/`Errors` hold server-supplied text. Decide how these are cleaned (control characters, echoed request data) in error strings, `%+v` and logs. (factory review, job 004)
+- [Phase 1 / CORE-06]: The `*oauth2.RetrieveError` reachable through `APIError.Unwrap` keeps `Response.Request`, and its `GetBody` can rebuild the token request form, including `client_secret`. Error-chain inspection must not expose the client secret: cut that path, e.g. by not keeping the original request on the wrapped error. (factory security review, job 006)
 - [v2 / RTRY-01]: `RetryAfter` has no upper cap; any future retry transport must cap it before sleeping. (factory review, job 004)
 - [Phase 3]: Research recommended. The redeem timestamp format (RFC3339 UTC, seconds zeroed) and order `id` dedupe behaviour are unconfirmed. Don't advertise retry safety in godoc until Phase 5 tests them.
 - [Phase 4]: Research recommended. Open questions: whether the signing input is "minified JSON" or the raw body, the multi-signature separator, and whether retries refresh `webhook-timestamp`. The last one decides the tolerance default (off for v0.1.0).
@@ -92,6 +93,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T17:30:00.543Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-client-foundation-authentication/01-CONTEXT.md
+Last session: 2026-12-12T09:00:00.000Z
+Stopped at: Session resumed, proceeding to /factory next (CORE-06)
+Resume file: None
