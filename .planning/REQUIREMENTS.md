@@ -50,7 +50,7 @@
 - [x] **ORDR-03**: Developer can place an order. The result distinguishes a placed order (200) from accepted-but-pending (202, no order body) and always carries the client-generated UUID `id`.
 - [x] **ORDR-04**: Developer can list orders with typed filters and get an order by id.
 - [x] **ORDR-05**: Developer can list payments for an order.
-- [ ] **ORDR-06**: Developer can place issue orders (beta, scope-gated) and add payments to them (`POST /orders/{id}/payments`).
+- [x] **ORDR-06**: Developer can place issue orders (beta, scope-gated) and add payments to them (`POST /orders/{id}/payments`).
 
 ### Webhooks
 
@@ -131,7 +131,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ORDR-03 | Phase 3 | Complete |
 | ORDR-04 | Phase 3 | Complete |
 | ORDR-05 | Phase 3 | Complete |
-| ORDR-06 | Phase 3 | Pending |
+| ORDR-06 | Phase 3 | Complete |
 | HOOK-01 | Phase 4 | Complete |
 | HOOK-02 | Phase 4 | Complete |
 | HOOK-03 | Phase 4 | Pending |
