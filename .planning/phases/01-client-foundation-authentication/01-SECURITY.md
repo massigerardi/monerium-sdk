@@ -81,7 +81,7 @@ created: "2026-12-12"
 |---------|------------|-----------|-------------|------|
 | R-01 | T-01-23 | `*oauth2.Token` is the oauth2 library type; godoc warns callers; revisit before tagging v0.1.0 | Recorded in STATE.md (session decision) | 2026-12-12 |
 | R-02 | T-01-24, T-01-25 | CI hardening (SHA pins, `persist-credentials: false`) deferred to QUAL-04 | Recorded in STATE.md (session decision) | 2026-12-12 |
-| R-03 | T-01-27 | govulncheck planned under QUAL-04; single pinned dependency meanwhile | Auditor recommendation — pending user confirmation | 2026-12-12 |
+| R-03 | T-01-27 | govulncheck planned under QUAL-04; single pinned dependency meanwhile | Accepted by user (deferred to Phase 5 / QUAL-04) | 2026-12-12 |
 | R-04 | T-01-28 | `RetryAfter` is informational; SDK never sleeps on it; cap considered for v2 | Recorded in STATE.md (session decision) | 2026-12-12 |
 | R-05 | T-01-29 | Phase 3 signature builders must require `Valid()` before `Short()` | Recorded in STATE.md (session decision) | 2026-12-12 |
 | R-06 | T-01-30 | Refresh 400/401 mapped to `ErrReauthorizationRequired` (AUTH-04 decision); revisit after Phase 5 sandbox check | Recorded in STATE.md (session decision) | 2026-12-12 |
@@ -105,4 +105,4 @@ created: "2026-12-12"
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 
-**Approval:** verified 2026-12-12 (auditor verdict SECURED; R-03 awaits user confirmation)
+**Approval:** verified 2026-12-12 (auditor verdict SECURED; R-03 accepted by user 2026-12-12, govulncheck deferred to Phase 5 / QUAL-04)
