@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 )
 
 // ListProfilesOptions filters the profiles [Client.ListProfiles] returns. A
@@ -51,14 +50,15 @@ func (opts *ListProfilesOptions) query() url.Values {
 
 // GetProfile calls GET /profiles/{profileID} and returns the profile. Its
 // Kind says whether it is personal or corporate. GetProfile returns an error
-// without any network I/O when profileID is empty. A non-2xx response
-// returns an [*APIError].
+// without any network I/O when profileID is empty, "." or "..". A non-2xx
+// response returns an [*APIError].
 func (c *Client) GetProfile(ctx context.Context, profileID string) (*Profile, error) {
-	if strings.TrimSpace(profileID) == "" {
+	segment, ok := pathSegment(profileID)
+	if !ok {
 		return nil, errors.New("monerium: GetProfile needs a profile ID")
 	}
 	var out Profile
-	if err := c.do(ctx, http.MethodGet, "/profiles/"+url.PathEscape(profileID), nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/profiles/"+segment, nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

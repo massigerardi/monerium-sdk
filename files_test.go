@@ -59,6 +59,16 @@ func (failingReader) Read([]byte) (int, error) {
 	return 0, errReadFile
 }
 
+// endlessReader is a file reader that never ends: every read fills p.
+type endlessReader struct{}
+
+func (endlessReader) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 'x'
+	}
+	return len(p), nil
+}
+
 func TestUploadFileRequestShape(t *testing.T) {
 	client, captured := startCaptureClient(t, http.StatusOK, uploadedFileBody)
 	if _, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent)); err != nil {
@@ -115,6 +125,46 @@ func TestUploadFileDecodesResponse(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, wantUploadedFile) {
 		t.Errorf("File = %+v, want %+v", got, wantUploadedFile)
+	}
+}
+
+func TestUploadFileDateOnlyMeta(t *testing.T) {
+	body := `{"id":"abc","meta":{"createdAt":"2024-07-15","updatedAt":"2024-07-16"}}`
+	client, _ := startCaptureClient(t, http.StatusOK, body)
+	got, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent))
+	if err != nil {
+		t.Fatalf("UploadFile error = %v", err)
+	}
+	if got.ID != "abc" {
+		t.Errorf("ID = %q, want %q", got.ID, "abc")
+	}
+	if want := time.Date(2024, 7, 15, 0, 0, 0, 0, time.UTC); got.Meta.CreatedAt != want {
+		t.Errorf("CreatedAt = %v, want %v", got.Meta.CreatedAt, want)
+	}
+	if want := time.Date(2024, 7, 16, 0, 0, 0, 0, time.UTC); got.Meta.UpdatedAt != want {
+		t.Errorf("UpdatedAt = %v, want %v", got.Meta.UpdatedAt, want)
+	}
+}
+
+func TestUploadFileUnparseableMetaDate(t *testing.T) {
+	body := `{"id":"abc","meta":{"uploadedBy":"u1","createdAt":"not-a-date","updatedAt":null}}`
+	client, _ := startCaptureClient(t, http.StatusOK, body)
+	got, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent))
+	if err != nil {
+		t.Fatalf("UploadFile error = %v", err)
+	}
+	want := &File{ID: "abc", Meta: FileMeta{UploadedBy: "u1"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("File = %+v, want %+v", got, want)
+	}
+}
+
+func TestUploadFileMetaNotObject(t *testing.T) {
+	client, _ := startCaptureClient(t, http.StatusOK, `{"id":"abc","meta":"2024-07-15"}`)
+	got, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent))
+	assertNilFile(t, got)
+	if prefix := "monerium: POST /files: decode response: "; err == nil || !strings.HasPrefix(err.Error(), prefix) {
+		t.Errorf("error = %v, want one starting with %q", err, prefix)
 	}
 }
 
@@ -178,6 +228,27 @@ func TestUploadFileRejectsArguments(t *testing.T) {
 			}
 			assertCount(t, "requests", requests, 0)
 		})
+	}
+}
+
+func TestUploadFileRejectsOversizedFile(t *testing.T) {
+	srv, requests := startStatusServer(t, http.StatusOK)
+	client := newServerClient(t, srv.URL)
+
+	got, err := client.UploadFile(t.Context(), uploadName, endlessReader{})
+	assertNilFile(t, got)
+	if want := "monerium: UploadFile: file exceeds 16 MiB"; err == nil || err.Error() != want {
+		t.Errorf("error = %v, want %q", err, want)
+	}
+	assertCount(t, "requests", requests, 0)
+}
+
+func TestUploadFileSizeLimit(t *testing.T) {
+	if _, _, err := encodeFileForm(uploadName, io.LimitReader(endlessReader{}, maxUploadBytes)); err != nil {
+		t.Errorf("encodeFileForm(%d bytes) error = %v, want nil", maxUploadBytes, err)
+	}
+	if _, _, err := encodeFileForm(uploadName, io.LimitReader(endlessReader{}, maxUploadBytes+1)); err == nil {
+		t.Errorf("encodeFileForm(%d bytes) error = nil, want an error", maxUploadBytes+1)
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 )
 
 // Address is a wallet address linked to a Monerium profile.
@@ -61,14 +60,15 @@ func (opts *ListAddressesOptions) query() url.Values {
 
 // GetAddress calls GET /addresses/{address} and returns the linked address.
 // The address is sent exactly as given. GetAddress returns an error without
-// any network I/O when address is empty. A non-2xx response returns an
-// [*APIError].
+// any network I/O when address is empty, "." or "..". A non-2xx response
+// returns an [*APIError].
 func (c *Client) GetAddress(ctx context.Context, address string) (*Address, error) {
-	if strings.TrimSpace(address) == "" {
+	segment, ok := pathSegment(address)
+	if !ok {
 		return nil, errors.New("monerium: GetAddress needs an address")
 	}
 	var out Address
-	if err := c.do(ctx, http.MethodGet, "/addresses/"+url.PathEscape(address), nil, nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/addresses/"+segment, nil, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

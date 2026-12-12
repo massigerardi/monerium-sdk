@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -49,13 +48,13 @@ func TestCloseProfileRequestShape(t *testing.T) {
 }
 
 func TestCloseProfileEmptyID(t *testing.T) {
-	for _, id := range []string{"", "  \t"} {
+	for _, id := range []string{"", "  \t", ".", ".."} {
 		srv, requests := startCountingServer(t)
 		client := newServerClient(t, srv.URL)
 
 		err := client.CloseProfile(t.Context(), id, CloseProfileRequest{ReasonCode: ProfileReasonCodeUserRequested})
-		if err == nil || !strings.HasPrefix(err.Error(), "monerium: CloseProfile") {
-			t.Errorf("CloseProfile(%q) error = %v, want one starting with %q", id, err, "monerium: CloseProfile")
+		if err == nil || err.Error() != "monerium: CloseProfile needs a profile ID" {
+			t.Errorf("CloseProfile(%q) error = %v, want %q", id, err, "monerium: CloseProfile needs a profile ID")
 		}
 		if calls := requests.Load(); calls != 0 {
 			t.Errorf("CloseProfile(%q) sent %d requests, want 0", id, calls)

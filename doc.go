@@ -172,7 +172,8 @@
 // decides whether to wait for RetryAfter and try again.
 //
 // [Credentials] print and log with the client secret replaced by
-// [REDACTED], and errors never contain the access token or client secret.
+// [REDACTED], encoding/json leaves the client secret out, and errors never
+// contain the access token or client secret.
 // When a failed token response echoes the client secret, it is replaced by
 // [REDACTED] in the [*APIError] and in the [*oauth2.RetrieveError] it wraps,
 // and that error does not keep the token request. The SDK writes no logs;

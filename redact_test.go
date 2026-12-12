@@ -2,6 +2,7 @@ package monerium
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -104,6 +105,32 @@ func TestSecretShareProfileKYCRequestLogging(t *testing.T) {
 		var buf bytes.Buffer
 		slog.New(newHandler(&buf)).Info("share", slog.Any("request", req))
 		assertRedacted(t, name+" log", buf.String(), "corporate", "sumsub-tok-secret")
+	}
+}
+
+func TestSecretFieldsLeftOutOfJSON(t *testing.T) {
+	creds := Credentials{ClientID: "id", ClientSecret: "s3cr3t", RedirectURL: "https://x"}
+	authReq := AuthCodeRequest{URL: "u", State: "st", Verifier: "v3rifier"}
+	kycReq := ShareProfileKYCRequest{Kind: ProfileKindCorporate, Token: "sumsub-tok-secret"}
+	tests := []struct {
+		name, kept, secret string
+		value              any
+	}{
+		{"Credentials", `"ClientID":"id"`, "s3cr3t", creds},
+		{"*Credentials", `"ClientID":"id"`, "s3cr3t", &creds},
+		{"AuthCodeRequest", `"State":"st"`, "v3rifier", authReq},
+		{"*AuthCodeRequest", `"State":"st"`, "v3rifier", &authReq},
+		{"ShareProfileKYCRequest", `"Kind":"corporate"`, "sumsub-tok-secret", kycReq},
+		{"*ShareProfileKYCRequest", `"Kind":"corporate"`, "sumsub-tok-secret", &kycReq},
+	}
+	for _, tt := range tests {
+		encoded, err := json.Marshal(tt.value)
+		if err != nil {
+			t.Fatalf("json.Marshal(%s) error = %v", tt.name, err)
+		}
+		if text := string(encoded); strings.Contains(text, tt.secret) || !strings.Contains(text, tt.kept) {
+			t.Errorf("json.Marshal(%s) = %s, want %s without the secret", tt.name, text, tt.kept)
+		}
 	}
 }
 
