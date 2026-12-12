@@ -111,4 +111,11 @@
 // profile kinds, auth methods and profile, order and IBAN states are open
 // string types such as [Chain] and [OrderState], so values Monerium adds
 // later decode without error; keep a default branch when you switch on them.
+//
+// Bank account numbers are [IBAN] values. Normalize user-entered IBANs with
+// [NormalizeIBAN] before sending them to the API, and check them with
+// [IBAN.Valid]. [IBAN.Short] gives the short form, such as "EE12...2602",
+// accepted in order signature messages. The SDK never shortens or rewrites an
+// IBAN on its own: it sends the value you pass and returns the value Monerium
+// sent.
 package monerium
