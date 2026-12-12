@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: CR-01
     severity: critical
-    disposition: open
+    disposition: fixed
     title: "Nil-pointer panic when a non-2xx response has no `Request`"
   - id: WR-01
     severity: warning
@@ -25,7 +25,7 @@ findings:
     title: "`RefreshFunc` receives the SDK's cached token pointer, so caller changes corrupt the client"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`do` fails on a 2xx response with an empty body when `out` is non-nil"
   - id: WR-06
     severity: warning
@@ -59,7 +59,7 @@ findings:
     severity: info
     disposition: open
     title: "Secret redaction misses the JSON-escaped form"
-open: 14
+open: 12
 total: 14
 recorded: 2026-12-12T10:06:37.016Z
 ---
@@ -68,12 +68,12 @@ recorded: 2026-12-12T10:06:37.016Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | - |
+| CR-01 | critical | fixed | factory job 016 (merge e2eff1f) |
 | WR-01 | warning | open | - |
 | WR-02 | warning | open | - |
 | WR-03 | warning | open | - |
 | WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| WR-05 | warning | fixed | factory job 016 (merge e2eff1f) |
 | WR-06 | warning | open | - |
 | WR-07 | warning | open | - |
 | IN-01 | info | open | - |
