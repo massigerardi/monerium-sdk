@@ -40,6 +40,19 @@ const (
 	ProfileStateClosed ProfileState = "closed"
 )
 
+// ProfileKind is whether a Monerium profile belongs to a person or a
+// company. The set is open: kinds Monerium adds later decode unchanged, so
+// keep a default branch when switching on a ProfileKind. The constants
+// reflect the values observed on 2026-12-11.
+type ProfileKind string
+
+const (
+	// ProfileKindPersonal is a profile for a person.
+	ProfileKindPersonal ProfileKind = "personal"
+	// ProfileKindCorporate is a profile for a company.
+	ProfileKindCorporate ProfileKind = "corporate"
+)
+
 // OrderState is the processing state of a Monerium order. The set is open:
 // states Monerium adds later decode unchanged, so keep a default branch when
 // switching on an OrderState. The constants reflect the values observed on
