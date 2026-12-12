@@ -12,7 +12,7 @@
 - [x] **CORE-03**: Every request sends `Accept: application/vnd.monerium.api-v2+json` and respects `context.Context` cancellation and deadlines.
 - [x] **CORE-04**: Developer can inspect failures as `*APIError` (status code, code, status, message, field errors, Retry-After) via `errors.As`. HTML, empty and non-JSON error bodies are also handled.
 - [x] **CORE-05**: Amounts are a string-backed `Amount` type (never `float64`). Enums (chain, currency, profile/order/IBAN states) are open string types that decode unknown values without error.
-- [ ] **CORE-06**: The SDK never automatically retries requests. Tokens and secrets never appear in logs, `%+v` output or error strings.
+- [x] **CORE-06**: The SDK never automatically retries requests. Tokens and secrets never appear in logs, `%+v` output or error strings.
 
 ### Authentication
 
@@ -105,7 +105,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORE-03 | Phase 1 | Complete |
 | CORE-04 | Phase 1 | Complete |
 | CORE-05 | Phase 1 | Complete |
-| CORE-06 | Phase 1 | Pending |
+| CORE-06 | Phase 1 | Complete |
 | AUTH-01 | Phase 1 | Complete |
 | AUTH-02 | Phase 1 | Pending |
 | AUTH-03 | Phase 1 | Pending |
