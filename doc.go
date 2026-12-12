@@ -113,6 +113,8 @@
 // [LinkAddressMessage]; the SDK never signs. Its [LinkAddressResult]'s
 // Pending tells a linked address (201) from one Monerium is still verifying
 // on-chain (202), for example a Safe signing with a signature of "0x".
+// [Client.GetBalances] returns an address's balances on a chain, optionally
+// for specific currencies (Monerium defaults to eur), as [Amount] strings.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
