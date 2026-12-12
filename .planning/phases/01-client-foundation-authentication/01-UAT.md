@@ -1,9 +1,9 @@
 ---
-status: partial
+status: complete
 phase: 01-client-foundation-authentication
 source: ROADMAP.md Phase 1 success criteria (built via /factory jobs 001-015; no SUMMARY.md files)
 started: 2026-12-12T09:51:14Z
-updated: 2026-12-12T10:38:19.329Z
+updated: 2026-12-12T10:44:02.551Z
 ---
 
 ## Current Test
@@ -33,19 +33,17 @@ expected: Amount is string-backed; unknown enum values decode without error; Cha
 result: pass
 
 ### 6. First GitHub Actions run of ci.yml (from 01-VERIFICATION.md human_verification)
-expected: After main is pushed, both matrix jobs (oldstable, stable) pass on GitHub and the no-network step logs "outbound network is blocked".
-result: blocked
-blocked_by: other
-reason: "Requires pushing main to GitHub; nothing has been pushed yet (origin/main holds only the initial commit)."
+expected: After main is pushed, both matrix jobs (oldstable, stable) pass on GitHub and the no-network step logs "outbound network is blocked". Evidence: run https://github.com/massigerardi/monerium-sdk/actions/runs/48964385069 on 77a4f01 — test (oldstable) go1.26.12 success, test (stable) go1.27.5 success, both logs print "outbound network is blocked" and "ok github.com/massigerardi/monerium-sdk".
+result: pass
 
 ## Summary
 
 total: 6
-passed: 5
+passed: 6
 issues: 0
 pending: 0
 skipped: 0
-blocked: 1
+blocked: 0
 
 ## Gaps
 
