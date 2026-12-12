@@ -123,6 +123,11 @@
 // optionally filtered with [ListPendingSignaturesOptions], and returns them
 // with Monerium's total count in [PendingSignatures].
 //
+// [Client.RequestIBAN] requests an EUR IBAN for a linked address on a chain.
+// Its [IBANRequestResult]'s Outcome tells created, pending (202, finished
+// through the iban.updated webhook) and not modified (304, the profile
+// already has an IBAN) apart; the 304 is a result, not an error.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
