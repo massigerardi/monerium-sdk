@@ -112,6 +112,12 @@
 // string types such as [Chain] and [OrderState], so values Monerium adds
 // later decode without error; keep a default branch when you switch on them.
 //
+// [ChainFromID] maps an EVM chain ID to a [Chain], and
+// [Chain.ProductionEquivalent] and [Chain.SandboxEquivalent] map between
+// sandbox and production chains. They are only applied when you call them:
+// the SDK sends a chain exactly as given and never rewrites it, so a sandbox
+// client needs testnet chains such as [ChainSepolia].
+//
 // Bank account numbers are [IBAN] values. Normalize user-entered IBANs with
 // [NormalizeIBAN] before sending them to the API, and check them with
 // [IBAN.Valid]. [IBAN.Short] gives the short form, such as "EE12...2602",

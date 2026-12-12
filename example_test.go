@@ -169,6 +169,18 @@ func ExampleClient_AuthContext() {
 	}
 }
 
+func ExampleChainFromID() {
+	chain, ok := monerium.ChainFromID(100)
+	fmt.Println(chain, ok)
+	// Output: gnosis true
+}
+
+func ExampleChain_SandboxEquivalent() {
+	chain, ok := monerium.ChainEthereum.SandboxEquivalent()
+	fmt.Println(chain, ok)
+	// Output: sepolia true
+}
+
 func ExampleNormalizeIBAN() {
 	iban := monerium.NormalizeIBAN("ee12 7310 1381 5551 2606 6826 02")
 	fmt.Println(iban)
