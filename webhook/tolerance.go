@@ -32,7 +32,7 @@ func (v *Verifier) checkTimestamp(timestamp string) error {
 	if err != nil {
 		return err
 	}
-	diff := time.Now().Sub(time.Unix(seconds, 0))
+	diff := time.Since(time.Unix(seconds, 0))
 	if diff > v.tolerance || diff < -v.tolerance {
 		return fmt.Errorf("%w: webhook-timestamp outside tolerance", ErrInvalidSignature)
 	}
