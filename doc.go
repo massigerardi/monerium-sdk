@@ -78,6 +78,10 @@
 // [Client.ListProfiles] lists the profiles the client can access, optionally
 // filtered by state and kind with [ListProfilesOptions]. [Client.GetProfile]
 // returns one [Profile]; its Kind says whether it is personal or corporate.
+// [Client.CreateProfile] lets a whitelabel partner create a personal or
+// corporate profile, optionally with its own UUID, and returns the new
+// [Profile]. A repeat with the same ID returns an [*APIError] with status 409
+// and is never retried.
 //
 // Partners close a profile with [Client.CloseProfile], giving the reason
 // code in a [CloseProfileRequest]. Monerium closes the profile and its IBANs
