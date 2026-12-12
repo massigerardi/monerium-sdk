@@ -37,6 +37,28 @@ func ExampleClient_LinkAddress() {
 	fmt.Println("address linked")
 }
 
+func ExampleClient_ListAddresses() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	addresses, err := client.ListAddresses(context.Background(), &monerium.ListAddressesOptions{
+		Profile: "your-profile-id",
+		Chain:   monerium.ChainSepolia,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, address := range addresses {
+		fmt.Println(address.Address, address.Chains)
+	}
+}
+
 func ExampleClient_GetBalances() {
 	client, err := monerium.NewClient(monerium.Sandbox,
 		monerium.WithCredentials(monerium.Credentials{
