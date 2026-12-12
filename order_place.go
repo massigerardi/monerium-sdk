@@ -19,8 +19,13 @@ type PlaceOrderResult struct {
 	// order body came back.
 	Pending bool
 	// Order is the placed order for any 2xx other than 202. It is nil when
-	// Pending is true or an error is returned.
+	// Pending is true, DecodeError is set or an error is returned.
 	Order *Order
+	// DecodeError is set when Monerium answered a 2xx other than 202 but
+	// its body could not be read or decoded as an [Order]. The order was
+	// placed all the same: PlaceOrder returns a nil error, and Order is nil.
+	// Look the order up by ID instead of placing it again.
+	DecodeError error
 }
 
 // PlaceOrder calls POST /orders to place the order in req, built with
@@ -34,7 +39,14 @@ type PlaceOrderResult struct {
 // is nil when Monerium answered 202 Accepted: the order has no body yet and
 // waits for its Safe/multisig signature. Find it among
 // [Client.ListPendingSignatures], whose ID is the order ID, or through the
-// order webhooks; do not place it again.
+// order webhooks; do not place it again. A 202 body is not used, so one that
+// does not decode is ignored.
+//
+// Any 2xx means the order was placed, so PlaceOrder never returns an error
+// for one. When the body of a 2xx other than 202 cannot be read or decoded,
+// PlaceOrder returns a nil error with Order nil and the result's DecodeError
+// set. Timestamps in the order's meta never fail the decode: see
+// [OrderMeta].
 //
 // The request is sent exactly once and never retried. The API has no
 // idempotency key, so after a timeout, transport error or 5xx response,
@@ -57,11 +69,13 @@ func (c *Client) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (PlaceOr
 	}
 	var order Order
 	status, err := c.doStatus(ctx, http.MethodPost, "/orders", nil, req, &order)
-	if err != nil {
+	switch {
+	case status == 0:
 		return PlaceOrderResult{ID: req.ID}, err
-	}
-	if status == http.StatusAccepted {
+	case status == http.StatusAccepted:
 		return PlaceOrderResult{ID: req.ID, Pending: true}, nil
+	case err != nil:
+		return PlaceOrderResult{ID: req.ID, DecodeError: err}, nil
 	}
 	return PlaceOrderResult{ID: req.ID, Order: &order}, nil
 }

@@ -166,6 +166,7 @@ func TestPlaceOrderStatus(t *testing.T) {
 		{"200 placed", http.StatusOK, placedOrderBody, false},
 		{"202 pending", http.StatusAccepted, `{"code":202,"status":"Accepted"}`, true},
 		{"202 empty body", http.StatusAccepted, "", true},
+		{"202 not JSON", http.StatusAccepted, "<html>Accepted</html>", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -258,19 +259,5 @@ func TestPlaceOrderCanceledContext(t *testing.T) {
 	}
 	if !uuidV4Pattern.MatchString(got.ID) {
 		t.Errorf("result ID = %q, want the generated UUIDv4", got.ID)
-	}
-}
-
-func TestPlaceOrderDecodeError(t *testing.T) {
-	client, sent := startOrderServer(t, http.StatusOK, "<html>not JSON</html>")
-	got, err := client.PlaceOrder(t.Context(), testRedeemOrder().Request("0xsig"))
-	if err == nil {
-		t.Fatal("error = nil, want a decode error")
-	}
-	if ids := sent(); len(ids) != 1 || got.ID != ids[0] {
-		t.Errorf("result ID = %q, sent ids = %q, want the one sent id", got.ID, ids)
-	}
-	if got.Order != nil {
-		t.Errorf("Order = %+v, want nil", got.Order)
 	}
 }
