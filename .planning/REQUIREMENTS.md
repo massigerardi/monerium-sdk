@@ -20,7 +20,7 @@
 - [x] **AUTH-02**: Developer can build an authorization URL with PKCE (S256) and state, including optional wallet-linking parameters (address, signature, chain).
 - [x] **AUTH-03**: Developer can exchange an authorization code plus PKCE verifier for user tokens (access and refresh token).
 - [x] **AUTH-04**: Developer can get a per-user client from a stored token. It refreshes automatically and reports each refreshed token through a callback so the caller can persist it.
-- [ ] **AUTH-05**: Developer can plug in any `oauth2.TokenSource` instead of the built-in flows.
+- [x] **AUTH-05**: Developer can plug in any `oauth2.TokenSource` instead of the built-in flows.
 - [ ] **AUTH-06**: Developer can read the auth context (`GET /auth/context`) to see the authenticated user or partner and the profiles it can access.
 
 ### Profiles & Onboarding
@@ -110,7 +110,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTH-02 | Phase 1 | Complete |
 | AUTH-03 | Phase 1 | Complete |
 | AUTH-04 | Phase 1 | Complete |
-| AUTH-05 | Phase 1 | Pending |
+| AUTH-05 | Phase 1 | Complete |
 | AUTH-06 | Phase 1 | Pending |
 | PROF-01 | Phase 2 | Pending |
 | PROF-02 | Phase 2 | Pending |
