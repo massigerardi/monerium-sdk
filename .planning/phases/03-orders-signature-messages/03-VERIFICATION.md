@@ -1,135 +1,144 @@
 ---
 phase: 03-orders-signature-messages
-verified: 2026-12-12T16:26:49Z
-status: human_needed
-score: 5/5 must-haves verified
-covered_files: ["date.go", "doc.go", "example_orders_test.go", "order.go", "order_cross_chain.go", "order_cross_chain_test.go", "order_issue.go", "order_issue_test.go", "order_list.go", "order_list_test.go", "order_payments.go", "order_payments_test.go", "order_place.go", "order_place_decode_test.go", "order_place_test.go", "order_redeem.go", "order_redeem_test.go", "order_request.go", "order_test.go", "request.go", "retry_test.go", "types.go"]
-covered_digest: "v4:sha256:36df141cd80b042d87b04f9cad923a9234e2f03e5704db7cd1ea758ce7efce56"
+verified: 2026-12-12T17:20:00Z
+status: gaps_found
+score: 4/5 must-haves verified
+covered_files: ["AGENTS.md", "date.go", "doc.go", "example_orders_test.go", "iban.go", "iban_test.go", "order.go", "order_cross_chain.go", "order_cross_chain_test.go", "order_issue.go", "order_issue_test.go", "order_list.go", "order_list_test.go", "order_payments.go", "order_payments_test.go", "order_place.go", "order_place_decode_test.go", "order_place_test.go", "order_redeem.go", "order_redeem_test.go", "order_request.go", "order_test.go", "request.go", "retry_test.go", "types.go"]
+covered_digest: "v4:sha256:63cd3b12a13318a58013e5827544b1f04f012e0c523524e2e4409098a137913f"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 5/5
+  gaps_closed:
+    - "Human item 2 (WR-01): RedeemOrder.messageIBAN uses Short() only when NormalizeIBAN(iban).Valid(); zero-width and bad-checksum cases tested"
+    - "Human item 3 (WR-03): PlaceOrder sets DecodeError (Order nil, err nil) when a non-202 2xx body is empty, null, {} or carries an id other than the sent one; TestPlaceOrderBodyWithoutSentID"
+  gaps_remaining: []
+  regressions:
+    - "Truth 1: the spec's short-IBAN example message 'Send EUR 1.23 to EE12...2602 at 2024-07-12T12:02:49Z' is no longer reproduced by any golden test, and the builder can no longer produce it (side effect of the WR-01 fix)"
+gaps:
+  - truth: "One redeem-order value object yields both the signature message and the request body; golden tests reproduce the spec's example messages byte for byte (uppercase currency, normalized IBAN, injected UTC time)."
+    status: partial
+    reason: "Job 042 (WR-01) made the short IBAN form depend on Valid(). The spec's example IBAN EE127310138155512606682602 fails its checksum, so RedeemOrder{IBAN: spec IBAN, ShortIBAN: true}.Message() now gives the full IBAN, never 'EE12...2602'. The test case still named 'spec short IBAN example' now asserts 'Send EUR 1.23 to GB82...5432 at ...', which is not a spec string. 2 of the 3 spec redeem examples are still reproduced byte for byte; the short-form one is not. The deviation looks intentional: it follows the recorded Phase 1 R-05 / STATE.md condition. No code defect, but the roadmap contract is no longer met as written."
+    artifacts:
+      - path: "order_redeem_test.go"
+        issue: "Case 'spec short IBAN example' (lines 36-40) uses GB82WEST12345698765432, not the spec IBAN; no test asserts the spec string 'Send EUR 1.23 to EE12...2602 at 2024-07-12T12:02:49Z'"
+      - path: "order_redeem.go"
+        issue: "messageIBAN (lines 78-84) can no longer produce the spec's short example, because the spec IBAN is checksum-invalid. This is correct per the WR-01 constraint"
+    missing:
+      - "A decision. Either accept the deviation with an override in this file's frontmatter (suggested YAML in the report), or reword ROADMAP Phase 3 criterion 1 to 'reproduce the spec's example message formats (short form with a checksum-valid IBAN)'"
+      - "Rename the test case 'spec short IBAN example' (for example to 'short IBAN form, checksum-valid IBAN') so it no longer claims to be the spec example"
 deferred:
   - truth: "A signed redeem order built by RedeemOrder is accepted by the live Monerium API (message format, seconds in the timestamp, short IBAN form)"
     addressed_in: "Phase 5"
     evidence: "Phase 5 success criterion 1: 'places a signed redeem order that Monerium accepts'"
-  - truth: "ExampleClient_PlaceOrder runs as a test (today it compiles only, and would log.Fatal on its IBAN check; review WR-02)"
+  - truth: "Monerium stores and honours the client-generated order id (the 200 body echoes it, GetOrder(id) finds it, a repeat POST with the same id creates no second order)"
     addressed_in: "Phase 5"
-    evidence: "Phase 5 success criterion 3: 'the godoc Example functions pass as tests'"
-human_verification:
-  - test: "Against the Monerium sandbox, place a redeem order with a known client id (PlaceOrderRequest.ID), then GET /orders/{that id}. Also POST a second order with the same id."
-    expected: "The 200 body echoes the sent id; GetOrder(sent id) returns the order; a repeat POST with the same id is rejected (e.g. 409) or returns the existing order, never a second order."
-    why_human: "The SDK's double-payout protection (always send an id, return it on every path, never retry, tell the caller to GET by id before re-posting) is fully implemented and tested offline, but it only works if Monerium stores and honours the client id. STATE.md and research/PITFALLS.md record this as unconfirmed (LOW confidence), and Phase 5 criterion 1 places a signed order but does not test lookup or dedupe by client id. This is external-service behaviour no offline test can show."
-  - test: "Decide the open STATE.md Phase 3 constraint: 'Message builders must require Valid() on the full IBAN before using Short()' (03-REVIEW WR-01). Either implement it (for example, fall back to the full normalized IBAN when ShortIBAN is set and the IBAN is invalid, plus a test with a zero-width character) or record a waiver in STATE.md / 03-REVIEW-DISPOSITION.md."
-    expected: "STATE.md no longer lists the constraint as an open 'must', either because the code enforces it or because the waiver is recorded with a reason."
-    why_human: "Verified by probe: RedeemOrder{IBAN: \"EE12\\u200b7310138155512606682602\", ShortIBAN: true}.Message() = \"Send EUR 1 to EE12...2602 at ...\" while the body carries the zero-width IBAN and NormalizeIBAN(...).Valid() is false. It is not a Roadmap success criterion and does not create a double payout (Monerium should reject the invalid IBAN), so it does not fail the phase, but a recorded 'must' cannot be closed silently. It is a scope decision."
-  - test: "Decide 03-REVIEW WR-03: should PlaceOrder report DecodeError (or an id-mismatch signal) when a 200 body is empty, null, {} or carries an order id different from the one sent?"
-    expected: "Either PlaceOrder checks the echoed id and the empty-body case (with fixtures that echo the sent id), or the disposition records why this is accepted."
-    why_human: "Verified by probe: bodies \"\", \"null\" and \"{}\" give err=nil, DecodeError=nil and a non-nil Order with ID \"\"; a mismatched echoed id is accepted silently, and the 200 fixture in TestPlaceOrderStatus/TestPlaceOrderGeneratesID already has a different id from the one sent. This does not make a re-post likely (the caller sees a placed order, err == nil, and result.ID is always the sent id), but the id check is the SDK's cheapest early warning if Monerium ignores client ids. Scope decision for the developer."
+    evidence: "Phase 5 goal: 'The SDK is proven against the live Monerium sandbox'; criterion 1 places a signed redeem order through PlaceOrder, which since job 042 returns DecodeError unless the body echoes the sent id. The repeat-POST dedupe check is recorded only in STATE.md ('[Phase 5 / sandbox, from Phase 3]') and 03-SECURITY.md T-03-10 (transfer), not in the ROADMAP criteria. Adding it to Phase 5 criterion 1 is recommended."
 ---
 
 # Phase 3: Orders & Signature Messages Verification Report
 
 **Phase Goal:** A developer can build the exact message a user signs for a redeem or cross-chain order, place the order without risking a double payout, and track it by id.
-**Verified:** 2026-12-12T16:26:49Z
-**Status:** human_needed
-**Re-verification:** No (initial verification)
+**Verified:** 2026-12-12T17:20:00Z
+**Status:** gaps_found
+**Re-verification:** Yes. The previous report (`human_needed`, 5/5) was made stale by hardening job 042 (merge `4b77d29`). This report re-checks HEAD `4ea0afa`.
 
-Phase 3 was built through `/factory` jobs 031, 032, 034, 035, 036 and 038. There are no PLAN or SUMMARY files, so the must-haves are the 5 Roadmap success criteria plus the 6 ORDR requirement lines. Each was checked against the code on `main` (HEAD `2ef0305`). The MVP User Flow Coverage table is skipped, the same as in Phases 1 and 2 and in 03-UAT.md.
+There are no PLAN or SUMMARY files, because the phase was built by factory jobs 031, 032, 034, 035, 036, 038 and 042. The must-haves are the 5 ROADMAP success criteria and the 6 ORDR requirements. Job 042 touched `order_redeem.go`, `order_place.go`, `doc.go`, `example_orders_test.go`, `AGENTS.md` and four test files. Those were fully re-verified; the rest got a regression check plus a full test run.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-| # | Truth (Roadmap success criterion) | Status | Evidence |
+| # | Truth (ROADMAP success criterion) | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | One redeem-order value object yields both the signature message and the request body; golden tests reproduce the spec's example messages byte for byte (uppercase currency, normalized IBAN, injected UTC time). | VERIFIED | `order_redeem.go`: `RedeemOrder.Message()` builds `"Send " + ToUpper(Currency) + " " + Amount + " to " + messageIBAN() + " at " + At.UTC().Format(RFC3339)`. `Request(signature)` sets `Message: o.Message()` and `Counterpart.Identifier.IBAN: NormalizeIBAN(...)`, so the body and the message come from the same value. No clock read (`At` is a field). `TestRedeemOrderMessage` asserts the three spec strings from research/PITFALLS.md:40-41 byte for byte (`Send EUR 1.23 to EE127310138155512606682602 at 2024-07-12T12:02:49Z`, the `EE12...2602` short form and the `Send EUR 1` form), plus a spaced lowercase IBAN, a CEST time, a sub-second time and GBP. `TestRedeemOrderRequest` asserts the full JSON body and `req.Message == order.Message()`. Both pass, and so does `ExampleRedeemOrder` (with `// Output:`). |
-| 2 | A cross-chain order produces `Send <CUR> <amount> to <address> on <chain> at <time>` and its request body from one value object in the same way. | VERIFIED | `order_cross_chain.go`: `CrossChainOrder.Message()` follows the format exactly. `Request` builds a `standard: chain` counterpart from `ToAddress`/`ToChain` with `Message: o.Message()`. `TestCrossChainOrderMessage` reproduces the spec example `Send EUR 1.23 to 0x4B4c...7760 on ethereum at 2024-07-12T12:02:49Z` (PITFALLS.md:42) and covers unknown chains, non-UTC and sub-second times. `TestCrossChainOrderRequest` and `ExampleCrossChainOrder` (with `// Output:`) pass. |
-| 3 | Placing an order tells a placed order (200) from accepted-but-pending (202, no body) and always returns the client-generated UUID, so a developer can GET by id instead of re-posting; POSTs are never retried. | VERIFIED | `order_place.go`: `PlaceOrder` fills an empty `req.ID` with a `crypto/rand` UUIDv4 (version and variant bits set) and returns `ID: req.ID` on every branch: transport/API error (status 0), 202 (`Pending: true`, body ignored), undecodable 2xx (`DecodeError`, nil error) and placed (`Order`). `doStatus`/`receive` (`request.go:36-77`) send once and pass back the 2xx status together with a decode error. Tests: `TestPlaceOrderGeneratesID` (UUIDv4 pattern, two calls give different ids, result.ID == sent id), `TestPlaceOrderStatus` (200 vs 202 with a JSON, empty or HTML body), `TestPlaceOrderAPIError` (400/500 give `*APIError`, exactly 1 request, result.ID == sent id), `TestPlaceOrderCanceledContext` (ID returned on error), `TestPlaceOrderUndecodableBody`/`DeadlineWhileReadingBody` (1 request, DecodeError, nil error), and `TestNoRetryOfPostOnReusedConnection` (`retry_test.go`, a POST is sent once). All pass. Caveats WR-03 and the upstream id behaviour are below and in Human Verification. |
-| 4 | A developer can list orders with typed filters, get an order by id, and list its payments. | VERIFIED | `order_list.go`: `ListOrders(ctx, *ListOrdersOptions)` with typed `Address`, `TxHash`, `Profile`, `Memo`, `State OrderState` (nil-safe `query()`). `GetOrder` goes through `pathSegment`. `order_payments.go`: `ListOrderPayments` returns `*OrderPayments{Payments, Total}` with typed `Payment`, `PaymentDirection`, `PaymentType`, also through `pathSegment`. The `TestListOrders*`, `TestGetOrder*` and `TestListOrderPayments*` suites (request shape, filters, fixture decode, escaping, empty id without I/O, 404 matching `ErrNotFound`) pass. |
-| 5 | A developer with the beta scope can place an issue order and add payments to it. | VERIFIED | `order_issue.go`: `IssueOrder.Request()` builds `kind: issue` with no message or signature and a normalized payer IBAN, placed through `PlaceOrder`. `AddOrderPayment` sends `POST /orders/{id}/payments` (through `pathSegment`) and returns `*Order`. `TestIssueOrderRequest`, `TestPlaceOrderIssueRequestShape` and `TestAddOrderPayment*` (request shape, decode, empty and escaped ids, 400 matching `ErrValidation`, 403 as `*APIError`) pass. The scope gate is server-side; the SDK correctly surfaces the 403. |
+| 1 | One redeem-order value object yields both the signature message and the request body; golden tests reproduce the spec's example messages byte for byte (uppercase currency, normalized IBAN, injected UTC time). | FAILED (partial; override suggested) | The single-value-object part still holds. `Request` sets `Message: o.Message()` and the body IBAN is `NormalizeIBAN(...)`, `At` is a field and there is no clock read. `TestRedeemOrderMessage` and `TestRedeemOrderRequest` pass. Two of the three spec redeem examples are still reproduced byte for byte: the full-IBAN `Send EUR 1.23 to EE127310138155512606682602 at 2024-07-12T12:02:49Z` and the whole-amount `Send EUR 1 ...`. **Regression:** the spec's short-form example `Send EUR 1.23 to EE12...2602 at 2024-07-12T12:02:49Z` (research/PITFALLS.md:41, FEATURES.md:128) is no longer reproduced. A probe at HEAD shows that `NormalizeIBAN("EE127310138155512606682602").Valid() == false` and that `RedeemOrder{IBAN: spec IBAN, ShortIBAN: true}.Message()` gives the full IBAN. The test case named "spec short IBAN example" now asserts `GB82...5432`. This follows from the WR-01 fix, which is correct under the Phase 1 R-05 condition. See the Gaps Summary for the suggested override. |
+| 2 | A cross-chain order produces `Send <CUR> <amount> to <address> on <chain> at <time>` and its request body from one value object in the same way. | VERIFIED (regression check) | `order_cross_chain.go` is unchanged since the previous report. `TestCrossChainOrderMessage` reproduces the spec example `Send EUR 1.23 to 0x4B4c34f35b0Bb9Af56418FAdD4677ce45ADF7760 on ethereum at 2024-07-12T12:02:49Z`. `TestCrossChainOrderRequest` and `ExampleCrossChainOrder` (with `// Output:`) pass. |
+| 3 | Placing an order tells a placed order (200) from accepted-but-pending (202, no body) and always returns the client-generated UUID, so a developer can GET by id instead of re-posting; POSTs are never retried. | VERIFIED | `order_place.go:81-93` handles four cases. Status 0 (transport or API error) returns `{ID}` plus err. 202 returns `Pending` with the body ignored. A 2xx decode error returns `DecodeError` with a nil error. A new case, `order.ID != req.ID`, returns `DecodeError` with Order nil and a nil error. Otherwise it returns `Order`. `ID: req.ID` is set on every branch. `receive` (`request.go:60-77`) sends once and returns status 0 for non-2xx responses. Named tests pass: `TestPlaceOrderGeneratesID` (UUIDv4, distinct ids, echo server, `Order.ID == sent id`), `TestPlaceOrderStatus`, `TestPlaceOrderAPIError` (1 request), `TestPlaceOrderCanceledContext`, `TestPlaceOrderUndecodableBody`, `TestPlaceOrderBodyWithoutSentID` (`""`/`null`/`{}`/other id: 1 request, DecodeError) and `TestNoRetryOfPostOnReusedConnection`. The godoc and doc.go now say to re-place with `req.ID = result.ID` and that a 404 soon after a timeout is inconclusive. |
+| 4 | A developer can list orders with typed filters, get an order by id, and list its payments. | VERIFIED (regression check) | `order_list.go` and `order_payments.go` are unchanged. The `TestListOrders*`, `TestGetOrder*` and `TestListOrderPayments*` suites pass (request shape, filters, fixture decode, escaping, empty id without I/O, 404 matching `ErrNotFound`). |
+| 5 | A developer with the beta scope can place an issue order and add payments to it. | VERIFIED | `order_issue.go` is unchanged. `TestPlaceOrderIssueRequestShape` was updated by job 042 so its sent id (`listedOrderID`) matches the fixture; it now asserts `err == nil && DecodeError == nil` and an issue-kind `Order`. `TestIssueOrderRequest` and the `TestAddOrderPayment*` suite pass. |
 
-**Score:** 5/5 truths verified (0 present but behaviour-unverified). The behaviour-dependent invariants in truth 3 (POST sent once; ID returned on the error, 202 and decode-error paths) are each exercised by a named passing test, not by presence alone.
+**Score:** 4/5 truths verified (0 present but behaviour-unverified). The behaviour-dependent invariants in truth 3 (one POST; the id returned on every path; DecodeError on a mismatched or empty body) each have a named passing test.
 
-### Position on "without risking a double payout" (WR-01, WR-03)
+### Disposition of the previous human-verification items
 
-**Neither WR-01 nor WR-03 blocks the goal.** As far as the SDK's own code goes, the double-payout risk is a caller re-posting an order that was in fact placed. Every path that could lead there is covered:
-- Nothing is retried; one request is tested on 400, 500, undecodable bodies and reused connections.
-- Every outcome returns the id that was sent, including errors.
-- Any 2xx returns `err == nil`, so a naive `if err != nil { retry }` caller never re-posts an order that was placed.
-- The godoc says to GET by id before placing again.
+| # | Previous item | Result now | Evidence |
+|---|---------------|------------|----------|
+| 1 | Monerium honours the client order id (sandbox) | **Deferred to Phase 5** | See the reasoning below. |
+| 2 | WR-01: `Short()` used without `Valid()` | **Closed in code** | `order_redeem.go:78-84` `messageIBAN` returns `iban.Short()` only if `o.ShortIBAN && iban.Valid()`. A probe gives `RedeemOrder{IBAN: "EE12\u200b7310...", ShortIBAN: true}.Message()` = `"Send EUR 1 to EE12\u200b7310138155512606682602 at ..."`, so the zero-width IBAN is shown in full and no clean short form hides it. The test cases "short IBAN with a zero-width space", "short IBAN with a bad checksum" and "zero-width IBAN in full in message and body" pass. AGENTS.md records the rule. The STATE.md "must" no longer appears under Blockers/Concerns. |
+| 3 | WR-03: PlaceOrder trusts any 2xx body | **Closed in code** | `order_place.go:88-90`. A probe at HEAD gives `""`, `null`, `{}` and `{"id":"other"}`, each with `err=nil`, `Order=nil` and `DecodeError="... order id %q does not match the sent id ..."`. A body that echoes the id gives `Order != nil` and `DecodeError == nil`. Fixtures now echo the sent id (`startEchoOrderServer`, `req.ID = placeOrderID`). |
 
-- **WR-03** (empty, `null` or `{}` 200 body gives a zero `Order`; a mismatched echoed id is accepted). The caller still sees a placed order with `err == nil`, and `result.ID` stays the sent id, so neither case pushes a caller toward re-posting. What WR-03 really points at is an assumption the SDK cannot check offline: Monerium must store and honour the client id. If it does not, `GET /orders/{result.ID}` after a timeout returns 404, and the documented recovery would invite a duplicate. That is external-service behaviour, unconfirmed per STATE.md and PITFALLS.md ("Server dedupe on a repeated `id`: LOW"), and Phase 5's criteria do not test it explicitly. It goes to Human Verification item 1. Adding the echoed-id check is a worthwhile cheap canary, but it is a scope decision (item 3), not a missing must-have.
-- **WR-01** (`Short()` used without `Valid()`) concerns the integrity of the message text, not double payouts. The message is the exact deterministic output for the given fields, which is what criterion 1 promises. A zero-width or homoglyph IBAN gives an invalid IBAN that Monerium should reject, not a misdirected payout. It does leave an explicit STATE.md "must" for Phase 3 open, so it is escalated for a fix-or-waive decision (item 2) rather than absorbed into `passed`.
+**Why item 1 no longer holds the phase at `human_needed`.** The SDK side is complete and tested. The open question is external: does Monerium honour the client id? It can only be answered against the live sandbox, which is what Phase 5 exists for ("The SDK is proven against the live Monerium sandbox"). Phase 3 has no sandbox credentials or approved profile, so keeping it at `human_needed` would only produce a UAT item nobody can run before Phase 5. The assumption is also recorded with an owner and an escalation trigger:
+- STATE.md, under `[Phase 5 / sandbox, from Phase 3]`.
+- 03-SECURITY.md T-03-10, as a transfer. The auditor note raises it to high if the sandbox shows no client-id keying.
+
+Job 042 also makes half of the check fall out of Phase 5 criterion 1 automatically. `PlaceOrder` now sets `DecodeError` unless the 200 body echoes the sent id, so "places a signed redeem order that Monerium accepts" with a clean result proves the echo.
+
+**Caveat:** the repeat-POST dedupe half appears only in STATE.md, not in the ROADMAP. This matters more since job 042. If Monerium ignores client ids, every successful `PlaceOrder` returns `DecodeError` and `GetOrder(result.ID)` returns 404, and the documented recovery ("re-place with `req.ID = result.ID`") then creates a second order. Add "a second POST with the same `id` does not create a second order" to Phase 5 criterion 1 so the check cannot get lost.
 
 ### Deferred Items
 
 | # | Item | Addressed In | Evidence |
 |---|------|-------------|----------|
-| 1 | Live acceptance of a signed redeem order (message format with seconds, short IBAN form) | Phase 5 | Criterion 1: "places a signed redeem order that Monerium accepts" |
-| 2 | `ExampleClient_PlaceOrder` actually runs (WR-02: `IBAN("EE12 7310 ...").Valid()` is always false, because the value is not normalized and the checksum is bad) | Phase 5 | Criterion 3: "the godoc Example functions pass as tests" |
+| 1 | Live acceptance of a signed redeem order (message format, seconds, short IBAN) | Phase 5 | Criterion 1: "places a signed redeem order that Monerium accepts" |
+| 2 | Monerium echoes, stores and dedupes the client order id | Phase 5 | Phase goal plus criterion 1 (the echo is implied by a clean `PlaceOrder` result since job 042); dedupe is recorded only in STATE.md and T-03-10, so adding it to the ROADMAP is recommended |
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `order_redeem.go` | RedeemOrder message and body builder | VERIFIED | 109 lines; used by tests, the example and `PlaceOrder` tests |
-| `order_cross_chain.go` | CrossChainOrder message and body builder | VERIFIED | 96 lines; wired the same way |
-| `order_request.go` | `PlaceOrderRequest`, `Counterpart*` wire types | VERIFIED | 82 lines; `id,omitempty`, `message/signature omitempty` for issue orders |
-| `order_place.go` | `PlaceOrder`, `PlaceOrderResult`, `newOrderID` | VERIFIED | 95 lines; calls `doStatus` |
-| `order.go` | `Order`, lenient `OrderMeta` | VERIFIED | 78 lines; `parseDate` from `date.go` |
-| `order_list.go` | `ListOrders`, `ListOrdersOptions`, `GetOrder` | VERIFIED | 84 lines |
-| `order_payments.go` | `ListOrderPayments`, `Payment`, open enums | VERIFIED | 114 lines |
-| `order_issue.go` | `IssueOrder`, `AddOrderPayment` | VERIFIED | 105 lines |
-| `request.go` | `doStatus` returns the 2xx status with a decode error | VERIFIED | `receive` lines 60-77 |
-| `types.go` | `OrderKind`, `OrderState`, counterpart standards (open string enums) | VERIFIED | |
+| `order_redeem.go` | RedeemOrder message and body builder with the Valid-gated short form | VERIFIED | 114 lines; `messageIBAN` gated on `Valid()` |
+| `order_place.go` | `PlaceOrder`, `PlaceOrderResult`, id-echo check | VERIFIED | 106 lines; five-branch switch; `newOrderID` uses crypto/rand UUIDv4 |
+| `order_cross_chain.go` | CrossChainOrder builder | VERIFIED | Unchanged |
+| `order_request.go`, `order.go`, `order_list.go`, `order_payments.go`, `order_issue.go`, `types.go`, `date.go` | Wire types, list/get/payments, issue order | VERIFIED | Unchanged; tests pass |
+| `request.go` | `doStatus`/`receive`: one send, 2xx status with decode error | VERIFIED | Unchanged |
+| `doc.go`, `example_orders_test.go` | Re-placement guidance, IBAN validation idiom | VERIFIED | `NormalizeIBAN("GB82 WEST ...").Valid()` on a checksum-valid IBAN (WR-02 fixed); handles `DecodeError` |
 
-Every file is under 300 lines (largest: `order_place_test.go`, 263).
+Every phase file is under 300 lines (largest: `order_place_test.go`, 271).
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `RedeemOrder.Request` | `RedeemOrder.Message` | `Message: o.Message()` | WIRED | Same value, so the body and message cannot drift; asserted in `TestRedeemOrderRequest` |
-| `CrossChainOrder.Request` | `CrossChainOrder.Message` | `Message: o.Message()` | WIRED | Asserted in `TestCrossChainOrderRequest` |
-| `RedeemOrder` / `IssueOrder` | `NormalizeIBAN` | body counterpart IBAN | WIRED | Spaced lowercase input gives a normalized body |
-| `PlaceOrder` | `POST /orders` | `c.doStatus(..., req, &order)` | WIRED | `TestPlaceOrderRequestShape` asserts method, path, bearer, content type and the full body including `id` |
-| `PlaceOrder` | `PlaceOrderResult.ID` | `ID: req.ID` on all four branches | WIRED | Tested on success, 202, decode error, API error and a cancelled context |
-| `GetOrder` / `ListOrderPayments` / `AddOrderPayment` | `pathSegment` | path id | WIRED | Escape and empty-id tests pass (STATE.md path-segment rule honoured) |
-| `ListOrdersOptions` | query string | `opts.query()` | WIRED | `TestListOrdersFiltered` |
+| `RedeemOrder.Request` | `RedeemOrder.Message` | `Message: o.Message()` | WIRED | Asserted in `TestRedeemOrderRequest` |
+| `RedeemOrder.messageIBAN` | `IBAN.Valid` / `IBAN.Short` | `if o.ShortIBAN && iban.Valid()` | WIRED | Zero-width and bad-checksum cases |
+| `CrossChainOrder.Request` | `CrossChainOrder.Message` | `Message: o.Message()` | WIRED | `TestCrossChainOrderRequest` |
+| `PlaceOrder` | `POST /orders` | `c.doStatus(...)` | WIRED | `TestPlaceOrderRequestShape` |
+| `PlaceOrder` | `PlaceOrderResult.ID` | `ID: req.ID` on all five branches | WIRED | Tested on success, 202, decode error, id mismatch, API error and a cancelled context |
+| `PlaceOrder` | id-echo check | `order.ID != req.ID` gives `DecodeError` | WIRED | `TestPlaceOrderBodyWithoutSentID` |
+| `GetOrder` / `ListOrderPayments` / `AddOrderPayment` | `pathSegment` | path id | WIRED | Escape and empty-id tests |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| `PlaceOrderResult.Order` | `order` | decoded POST /orders 2xx body | Yes (fixture with unknown field; lenient meta) | FLOWING, but see WR-03 for empty/null/{} bodies |
-| `ListOrders` return | `out.Orders` | GET /orders body | Yes | FLOWING |
-| `GetOrder` return | `out` | GET /orders/{id} body | Yes | FLOWING |
-| `ListOrderPayments` return | `out` (`Payments`, `Total`) | GET /orders/{id}/payments body | Yes | FLOWING |
-| `AddOrderPayment` return | `out` | POST /orders/{id}/payments body | Yes | FLOWING |
+| `PlaceOrderResult.Order` | `order` | decoded POST /orders 2xx body, accepted only if `order.ID == req.ID` | Yes (echo server fixture) | FLOWING |
+| `ListOrders` / `GetOrder` / `ListOrderPayments` / `AddOrderPayment` | decoded bodies | GET/POST responses | Yes | FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Whole module: vet, format, race tests (single full run) | `go vet ./... && gofmt -l . && go test -race -count=1 ./...` | vet clean, gofmt empty, `ok` for root and `webhook` | PASS |
-| Phase 3 test set | `go test -count=1 -v -run 'TestRedeemOrder\|TestCrossChainOrder\|TestPlaceOrder\|TestListOrders\|TestGetOrder\|TestListOrderPayments\|TestIssueOrder\|TestAddOrderPayment\|Example.*Order' .` | 38 PASS, 0 FAIL | PASS |
-| POST never retried on a reused connection | `go test -count=1 -run 'TestNoRetryOfPostOnReusedConnection$' .` | PASS | PASS |
-| WR-03 reproduction (scratch copy, repo untouched) | probe test posting a 200 with `""`, `null`, `{}` | `err=nil decodeErr=nil order.ID=""` for all three | Confirms the warning |
-| WR-01 reproduction (scratch copy) | probe with zero-width IBAN and `ShortIBAN: true` | `valid=false`, message shows `EE12...2602`, body IBAN contains `​` | Confirms the warning |
+| Whole module (single full run) | `go vet ./... && gofmt -l . && go test -race -count=1 ./...` | vet clean, gofmt empty, `ok` for root and `webhook` | PASS |
+| Phase 3 test set | `go test -count=1 -v -run 'TestRedeemOrder\|TestCrossChainOrder\|TestPlaceOrder\|TestListOrders\|TestGetOrder\|TestListOrderPayments\|TestIssueOrder\|TestAddOrderPayment\|TestNoRetryOfPostOnReusedConnection\|Example.*Order' .` | 40 top-level PASS, 0 FAIL | PASS |
+| WR-01 fix (scratch copy, repo untouched) | probe: zero-width IBAN with `ShortIBAN: true` | message shows the full zero-width IBAN, not `EE12...2602` | PASS |
+| WR-03 fix (scratch copy) | probe: 200 with `""`, `null`, `{}`, `{"id":"other"}`, echoed id | first four: `err=nil`, `Order=nil`, `DecodeError` set; echoed: `Order` set | PASS |
+| Spec short example (scratch copy) | probe: spec IBAN with `ShortIBAN: true` | `Valid()=false`; message has the full IBAN, so the spec's `EE12...2602` string is unreachable | FAIL (truth 1) |
 
 ### Probe Execution
 
-No `scripts/*/tests/probe-*.sh` exist and none are declared for this phase. SKIPPED.
+No `scripts/*/tests/probe-*.sh` exist and none are declared for this phase, so this step was SKIPPED.
 
 ### Requirements Coverage
 
 | Requirement | Source | Description | Status | Evidence |
 |-------------|--------|-------------|--------|----------|
-| ORDR-01 | job 031 | Redeem order from one value object; exact message; injected time; uppercase currency; normalized IBAN | SATISFIED | Truth 1 |
+| ORDR-01 | jobs 031, 042 | Redeem order from one value object; exact message; injected time; uppercase currency; normalized IBAN | SATISFIED | The requirement text names the format, not the spec examples, and it holds (truth 1, first half). The roadmap's golden-example clause is the open gap. |
 | ORDR-02 | job 032 | Cross-chain order the same way | SATISFIED | Truth 2 |
-| ORDR-03 | job 034 | Place an order; 200 vs 202; always carries the client-generated UUID | SATISFIED | Truth 3 |
-| ORDR-04 | job 035 | List orders with typed filters; get an order by id | SATISFIED | Truth 4 |
+| ORDR-03 | jobs 034, 042 | Place an order; 200 vs 202; always carries the client UUID | SATISFIED | Truth 3 |
+| ORDR-04 | job 035 | List orders with typed filters; get by id | SATISFIED | Truth 4 |
 | ORDR-05 | job 036 | List payments for an order | SATISFIED | Truth 4 |
-| ORDR-06 | job 038 | Issue orders (beta) and `POST /orders/{id}/payments` | SATISFIED | Truth 5 |
+| ORDR-06 | job 038 | Issue orders and `POST /orders/{id}/payments` | SATISFIED | Truth 5 |
 
 All 6 IDs that REQUIREMENTS.md maps to Phase 3 are accounted for, and none are orphaned.
 
@@ -138,47 +147,38 @@ All 6 IDs that REQUIREMENTS.md maps to Phase 3 are accounted for, and none are o
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
 | (phase files) | - | TBD/FIXME/XXX/TODO/HACK | none found | - |
-| `order_redeem.go` | 72-77 | `Short()` without `Valid()` (WR-01; open STATE.md "must") | Warning | Escalated: Human Verification item 2 |
-| `order_place.go` | 71-81 | Any 2xx body trusted; echoed id not checked (WR-03) | Warning | Escalated: Human Verification item 3 |
-| `order_place_test.go` | 21-28, 137-198 | 200 fixture's id differs from the sent id, so tests treat a mismatch as normal | Warning | Part of WR-03 |
-| `example_orders_test.go` | 70-73 | Example always reaches `log.Fatal("invalid IBAN")` (WR-02) | Warning | Deferred to Phase 5 criterion 3; also misleads copy-paste callers now |
-| `order_place.go` | 86-90 | Unreachable `crypto/rand` error path (WR-04) | Info | Harmless |
-| `order_payments.go` | 83-87 | Strict `ProcessedAt` decode (IN-03) | Info | One bad payment date fails the whole list |
-| `order_redeem.go` / `order_cross_chain.go` | Message | Zero `At` renders year 1 (IN-01) | Info | Wasted signing prompt, not a correctness bug |
-
-Also noted: research/SUMMARY.md recommended zeroing the seconds of the timestamp. The builder keeps the seconds of the injected `At`, which matches the spec's own examples and criterion 1. The caller controls the seconds. Live acceptance is Phase 5 criterion 1.
+| `order_redeem_test.go` | 36-40 | Test case named "spec short IBAN example" asserts a non-spec string (`GB82...5432`) | Warning | Part of the truth 1 gap; the name misleads |
+| `order_place.go` | 99-101 | Unreachable `crypto/rand` error path (WR-04, open) | Info | Harmless |
+| `order_redeem.go` / `order_cross_chain.go` | Message | Zero `At` renders year 0001 (IN-01 / T-03-05, open) | Info | Low; tracked |
+| `order_payments.go` | ProcessedAt | Strict decode (IN-03 / T-03-15, open) | Info | Low; tracked |
+| `.planning/STATE.md` | 94 | Says to confirm "RFC3339 UTC, seconds zeroed", but the builder keeps the caller's seconds (only sub-seconds are dropped) | Info | Make the Phase 5 check match the code, or zero the seconds |
+| `.planning/STATE.md` | frontmatter | `status: planning`, "Ready to plan Phase 3", which is stale | Info | Bookkeeping |
 
 ### Human Verification Required
 
-### 1. Monerium honours the client-generated order id
-
-**Test:** In the sandbox, place a redeem order with a known `PlaceOrderRequest.ID`. Call `GetOrder(thatID)`. Then POST a second order with the same id.
-**Expected:** The 200 body echoes the id, `GetOrder` finds the order under that id, and a repeat POST with the same id never creates a second order.
-**Why human:** This is the load-bearing upstream assumption behind "GET by id instead of re-posting". It is unconfirmed (STATE.md, PITFALLS.md: LOW), and Phase 5's criteria do not test it explicitly. Consider adding it to the Phase 5 integration suite.
-
-### 2. Disposition of the STATE.md "Valid() before Short()" constraint (WR-01)
-
-**Test:** Decide whether to implement the guard (short form only when `NormalizeIBAN(iban).Valid()`, with a zero-width test case) or to waive it in STATE.md and 03-REVIEW-DISPOSITION.md.
-**Expected:** The constraint is either enforced in `order_redeem.go` or recorded as waived, with a reason.
-**Why human:** It is a recorded project constraint, not a Roadmap criterion, so whether it applies is a scope decision.
-
-### 3. Disposition of PlaceOrder's 2xx body handling (WR-03)
-
-**Test:** Decide whether `PlaceOrder` should set `DecodeError` (or an id-mismatch signal) for empty, `null` or `{}` bodies and for an echoed id that differs from the sent one, with fixtures that echo the sent id.
-**Expected:** Implemented with table cases, or accepted with a recorded reason.
-**Why human:** It does not create a re-post path on its own, but it is the SDK's only offline early warning that item 1's assumption is false.
+None for Phase 3. The external client-id behaviour is deferred to Phase 5 (see above).
 
 ### Gaps Summary
 
-There are no blocking gaps. All 5 Roadmap success criteria and all 6 ORDR requirements are implemented, wired and exercised by passing tests. The test suite, vet and gofmt are clean, and the behavioural invariants for safe order placement (one request, the id returned on every path, `err == nil` on any 2xx) each have a named passing test.
+The phase goal is met in substance. Signature messages are exact and deterministic, and placement is safe as far as the SDK can make it: one POST, the sent id on every path, err == nil on any 2xx, and now an id-echo check. Both open review decisions (WR-01, WR-03) are fixed in code and covered by tests. The client-id question is external and properly deferred to Phase 5.
 
-The status is `human_needed`, not `passed`, for two reasons:
-- The SDK's double-payout protection rests on Monerium honouring the client order id, which only a sandbox check can confirm.
-- Two review warnings stay open: WR-01 leaves an explicit STATE.md "must" unmet, and WR-03 is the cheap guard against item 1's assumption being false. Both need a fix-or-waive decision from the developer, not a silent pass.
+One contract regression remains. Job 042's WR-01 fix means the builder can no longer produce the spec's short-IBAN example message, because the spec's example IBAN has a bad checksum. The test that claimed to cover that example now checks a different IBAN. ROADMAP criterion 1 promises golden tests for "the spec's example messages byte for byte", so it is no longer met as written. Two recorded contracts conflict here: the Phase 1 R-05 condition (no short form without `Valid()`) and the literal spec example. This needs a decision, not a code change. Accepting the deviation is reasonable: the short-form layout is golden-tested with a checksum-valid IBAN, and `IBAN.Short()` itself is tested to give `EE12...2602` (`iban_test.go:34-35`).
 
-WR-02 (broken example) is deferred to Phase 5 criterion 3. It is a one-line fix worth making sooner, because it is the copy-paste snippet for the money-moving call.
+**This looks intentional.** To accept it, add this to this file's frontmatter, then rename the test case and re-run verification:
+
+```yaml
+overrides:
+  - must_have: "One redeem-order value object yields both the signature message and the request body; golden tests reproduce the spec's example messages byte for byte (uppercase currency, normalized IBAN, injected UTC time)."
+    reason: "The spec's short-IBAN example uses a checksum-invalid IBAN (EE127310138155512606682602). Since job 042 (WR-01, Phase 1 R-05 condition) the short form is used only for a valid IBAN, so that one example is golden-tested with a checksum-valid IBAN (GB82...5432); IBAN.Short() is tested to give EE12...2602; the full-IBAN, whole-amount and cross-chain spec examples are reproduced byte for byte."
+    accepted_by: "<name>"
+    accepted_at: "<ISO timestamp>"
+```
+
+The alternative is to reword ROADMAP Phase 3 criterion 1. Either way, rename the `order_redeem_test.go` case "spec short IBAN example".
+
+Also recommended, but not blocking: add the repeat-POST dedupe check to ROADMAP Phase 5 criterion 1. Since job 042, the documented recovery depends on it.
 
 ---
 
-_Verified: 2026-12-12T16:26:49Z_
+_Verified: 2026-12-12T17:20:00Z_
 _Verifier: Claude (gsd-verifier)_
