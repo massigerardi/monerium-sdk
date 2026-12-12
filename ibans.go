@@ -70,8 +70,8 @@ func (opts *ListIBANsOptions) query() url.Values {
 // GetIBAN calls GET /ibans/{iban} and returns the IBAN's details. The IBAN
 // is normalized with [NormalizeIBAN] before it goes in the path, but not
 // validated. GetIBAN returns an error without any network I/O when iban is
-// empty. A non-2xx response returns an [*APIError]; a 404 matches
-// [ErrNotFound].
+// empty, "." or ".." after normalizing. A non-2xx response returns an
+// [*APIError]; a 404 matches [ErrNotFound].
 func (c *Client) GetIBAN(ctx context.Context, iban IBAN) (*IBANDetails, error) {
 	path, ok := ibanPath(iban)
 	if !ok {
@@ -86,11 +86,11 @@ func (c *Client) GetIBAN(ctx context.Context, iban IBAN) (*IBANDetails, error) {
 
 // ibanPath returns the /ibans/{iban} path for iban, normalized with
 // [NormalizeIBAN] and escaped. It reports false when the normalized IBAN is
-// empty.
+// empty, "." or "..".
 func ibanPath(iban IBAN) (string, bool) {
-	normalized := NormalizeIBAN(string(iban))
-	if normalized == "" {
+	segment, ok := pathSegment(string(NormalizeIBAN(string(iban))))
+	if !ok {
 		return "", false
 	}
-	return "/ibans/" + url.PathEscape(string(normalized)), true
+	return "/ibans/" + segment, true
 }

@@ -3,7 +3,6 @@ package monerium
 import (
 	"errors"
 	"net/http"
-	"strings"
 	"testing"
 )
 
@@ -52,13 +51,13 @@ func TestMoveIBANEscapesIBAN(t *testing.T) {
 }
 
 func TestMoveIBANEmptyIBAN(t *testing.T) {
-	for _, iban := range []IBAN{"", "  \t"} {
+	for _, iban := range []IBAN{"", "  \t", ".", ".."} {
 		srv, requests := startCountingServer(t)
 		client := newServerClient(t, srv.URL)
 
 		err := client.MoveIBAN(t.Context(), iban, moveIBANRequest)
-		if err == nil || !strings.HasPrefix(err.Error(), "monerium: MoveIBAN") {
-			t.Errorf("MoveIBAN(%q) error = %v, want one starting with %q", iban, err, "monerium: MoveIBAN")
+		if err == nil || err.Error() != "monerium: MoveIBAN needs an IBAN" {
+			t.Errorf("MoveIBAN(%q) error = %v, want %q", iban, err, "monerium: MoveIBAN needs an IBAN")
 		}
 		if calls := requests.Load(); calls != 0 {
 			t.Errorf("MoveIBAN(%q) sent %d requests, want 0", iban, calls)

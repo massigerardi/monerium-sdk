@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/url"
-	"strings"
 )
 
 // shareKYCProvider is the only KYC provider Monerium accepts on
@@ -96,15 +94,16 @@ type VerificationDocument struct {
 // returns an [*APIError] whose StatusCode is 403. Sumsub does not supply the
 // corporate form, so it still has to be sent with [Client.UpdateProfileForm].
 // ShareProfileKYC returns an error without any network I/O when profileID is
-// empty, and never retries the request. A non-2xx response returns an
-// [*APIError].
+// empty, "." or "..", and never retries the request. A non-2xx response
+// returns an [*APIError].
 func (c *Client) ShareProfileKYC(ctx context.Context, profileID string, req ShareProfileKYCRequest) error {
-	if strings.TrimSpace(profileID) == "" {
+	path, ok := profilePath(profileID, "share")
+	if !ok {
 		return errors.New("monerium: ShareProfileKYC needs a profile ID")
 	}
 	body := map[string]any{string(req.Kind): shareKYCToken{Token: req.Token}}
 	body["provider"] = shareKYCProvider
-	return c.do(ctx, http.MethodPost, profilePath(profileID, "share"), nil, body, nil)
+	return c.do(ctx, http.MethodPost, path, nil, body, nil)
 }
 
 // UpdateProfileDetails calls PATCH /profiles/{profileID}/details to submit
@@ -116,13 +115,14 @@ func (c *Client) ShareProfileKYC(ctx context.Context, profileID string, req Shar
 // progress through the profile.updated webhook. Details that are already
 // approved return an [*APIError] whose StatusCode is 409
 // ([net/http.StatusConflict]). UpdateProfileDetails returns an error without
-// any network I/O when profileID is empty, and never retries the request. A
-// non-2xx response returns an [*APIError].
+// any network I/O when profileID is empty, "." or "..", and never retries the
+// request. A non-2xx response returns an [*APIError].
 func (c *Client) UpdateProfileDetails(ctx context.Context, profileID string, req UpdateProfileDetailsRequest) error {
-	if strings.TrimSpace(profileID) == "" {
+	path, ok := profilePath(profileID, "details")
+	if !ok {
 		return errors.New("monerium: UpdateProfileDetails needs a profile ID")
 	}
-	return c.do(ctx, http.MethodPatch, profilePath(profileID, "details"), nil, req, nil)
+	return c.do(ctx, http.MethodPatch, path, nil, req, nil)
 }
 
 // UpdateProfileForm calls PATCH /profiles/{profileID}/form to submit the
@@ -132,13 +132,14 @@ func (c *Client) UpdateProfileDetails(ctx context.Context, profileID string, req
 // reports progress through the profile.updated webhook. A form that is
 // already approved returns an [*APIError] whose StatusCode is 409
 // ([net/http.StatusConflict]). UpdateProfileForm returns an error without any
-// network I/O when profileID is empty, and never retries the request. A
-// non-2xx response returns an [*APIError].
+// network I/O when profileID is empty, "." or "..", and never retries the
+// request. A non-2xx response returns an [*APIError].
 func (c *Client) UpdateProfileForm(ctx context.Context, profileID string, req UpdateProfileFormRequest) error {
-	if strings.TrimSpace(profileID) == "" {
+	path, ok := profilePath(profileID, "form")
+	if !ok {
 		return errors.New("monerium: UpdateProfileForm needs a profile ID")
 	}
-	return c.do(ctx, http.MethodPatch, profilePath(profileID, "form"), nil, req, nil)
+	return c.do(ctx, http.MethodPatch, path, nil, req, nil)
 }
 
 // UpdateProfileVerifications calls PATCH /profiles/{profileID}/verifications
@@ -151,17 +152,23 @@ func (c *Client) UpdateProfileForm(ctx context.Context, profileID string, req Up
 // profile.updated webhook. Verifications that are already approved return an
 // [*APIError] whose StatusCode is 409 ([net/http.StatusConflict]).
 // UpdateProfileVerifications returns an error without any network I/O when
-// profileID is empty, and never retries the request. A non-2xx response
-// returns an [*APIError].
+// profileID is empty, "." or "..", and never retries the request. A non-2xx
+// response returns an [*APIError].
 func (c *Client) UpdateProfileVerifications(ctx context.Context, profileID string, req UpdateProfileVerificationsRequest) error {
-	if strings.TrimSpace(profileID) == "" {
+	path, ok := profilePath(profileID, "verifications")
+	if !ok {
 		return errors.New("monerium: UpdateProfileVerifications needs a profile ID")
 	}
-	return c.do(ctx, http.MethodPatch, profilePath(profileID, "verifications"), nil, req, nil)
+	return c.do(ctx, http.MethodPatch, path, nil, req, nil)
 }
 
 // profilePath returns the path of the sub-resource of the profile with
-// profileID, escaping the ID.
-func profilePath(profileID, resource string) string {
-	return "/profiles/" + url.PathEscape(profileID) + "/" + resource
+// profileID, escaping the ID. It reports false when profileID is empty, "."
+// or "..".
+func profilePath(profileID, resource string) (string, bool) {
+	segment, ok := pathSegment(profileID)
+	if !ok {
+		return "", false
+	}
+	return "/profiles/" + segment + "/" + resource, true
 }

@@ -109,6 +109,18 @@ func (c *Client) newBodyRequest(ctx context.Context, method, path string, query 
 	return req, nil
 }
 
+// pathSegment returns value escaped for use as one URL path segment. It
+// reports false, and does no I/O, when value trimmed of whitespace is empty,
+// "." or "..", which would not name a resource. Values that only contain
+// dots, such as "..." or "../a", are escaped like any other value.
+func pathSegment(value string) (string, bool) {
+	switch strings.TrimSpace(value) {
+	case "", ".", "..":
+		return "", false
+	}
+	return url.PathEscape(value), true
+}
+
 // send sets the v2 Accept and the User-Agent headers on req and sends it
 // once. A failed token request returns an *APIError for the token response.
 // Transport errors carry the method and path, never the query string.

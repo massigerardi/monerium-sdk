@@ -151,7 +151,7 @@ func TestUpdateProfileVerificationsRequestShape(t *testing.T) {
 
 func TestOnboardingEmptyProfileID(t *testing.T) {
 	for _, method := range onboardingMethods {
-		for _, id := range []string{"", "  \t"} {
+		for _, id := range []string{"", "  \t", ".", ".."} {
 			srv, requests := startCountingServer(t)
 			client := newServerClient(t, srv.URL)
 

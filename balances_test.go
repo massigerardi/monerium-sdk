@@ -91,14 +91,20 @@ func TestGetBalancesEscapesPath(t *testing.T) {
 }
 
 func TestGetBalancesBlankChainOrAddress(t *testing.T) {
+	const needsChain, needsAddress = "monerium: GetBalances needs a chain", "monerium: GetBalances needs an address"
 	tests := []struct {
 		chain   Chain
 		address string
+		want    string
 	}{
-		{"", balancesAddress},
-		{"  \t", balancesAddress},
-		{ChainSepolia, ""},
-		{ChainSepolia, " "},
+		{"", balancesAddress, needsChain},
+		{"  \t", balancesAddress, needsChain},
+		{".", balancesAddress, needsChain},
+		{"..", balancesAddress, needsChain},
+		{ChainSepolia, "", needsAddress},
+		{ChainSepolia, " ", needsAddress},
+		{ChainSepolia, ".", needsAddress},
+		{ChainSepolia, "..", needsAddress},
 	}
 	for _, tt := range tests {
 		srv, requests := startCountingServer(t)
@@ -106,9 +112,8 @@ func TestGetBalancesBlankChainOrAddress(t *testing.T) {
 
 		got, err := client.GetBalances(t.Context(), tt.chain, tt.address)
 		assertNilBalances(t, got)
-		if err == nil || !strings.HasPrefix(err.Error(), "monerium: GetBalances") {
-			t.Errorf("GetBalances(%q, %q) error = %v, want one starting with %q",
-				tt.chain, tt.address, err, "monerium: GetBalances")
+		if err == nil || err.Error() != tt.want {
+			t.Errorf("GetBalances(%q, %q) error = %v, want %q", tt.chain, tt.address, err, tt.want)
 		}
 		if calls := requests.Load(); calls != 0 {
 			t.Errorf("GetBalances(%q, %q) sent %d requests, want 0", tt.chain, tt.address, calls)
