@@ -118,6 +118,10 @@
 // one; both return [Address] values with the chains each address is linked on.
 // [Client.GetBalances] returns an address's balances on a chain, optionally
 // for specific currencies (Monerium defaults to eur), as [Amount] strings.
+// [Client.ListPendingSignatures] lists the Safe/multisig signature requests
+// still waiting for a signature, such as a link or order that came back 202,
+// optionally filtered with [ListPendingSignaturesOptions], and returns them
+// with Monerium's total count in [PendingSignatures].
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
