@@ -52,6 +52,7 @@ docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
 - Money fields use `Amount` (never `float32`/`float64`, `json.Number` or `strconv.ParseFloat`). Every API enum is an open `type X string` with doc-commented constants: no `iota`, no custom unmarshal that rejects unknown values, and no `DisallowUnknownFields`.
 - Chains are sent exactly as the caller gives them; SDK code never calls the chain helpers (`ChainFromID`, `ProductionEquivalent`, `SandboxEquivalent`).
 - IBAN values the SDK sends (request bodies, URL paths, signature messages) are `IBAN` values passed through `NormalizeIBAN`, and the short form comes only from `IBAN.Short`. IBAN logic lives in `iban.go` and is never re-implemented elsewhere.
+- Order signature messages are built only by the order value object that also builds the body (for example `RedeemOrder.Message` and `RedeemOrder.Request`), so the `message` sent always comes from the same fields. Builders take the time as a field and never call `time.Now`.
 - Every exported symbol has a doc comment. Examples live in `example_test.go` and, per API area, `example_<area>_test.go` files such as `example_profiles_test.go` (package `monerium_test`).
 
 ## Testing
