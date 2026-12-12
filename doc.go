@@ -79,6 +79,11 @@
 // filtered by state and kind with [ListProfilesOptions]. [Client.GetProfile]
 // returns one [Profile]; its Kind says whether it is personal or corporate.
 //
+// Partners close a profile with [Client.CloseProfile], giving the reason
+// code in a [CloseProfileRequest]. Monerium closes the profile and its IBANs
+// asynchronously. A profile that is already closed, or has pending orders,
+// returns an [*APIError] with status 409.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //

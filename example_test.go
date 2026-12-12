@@ -217,6 +217,23 @@ func ExampleClient_GetProfile() {
 	}
 }
 
+func ExampleClient_CloseProfile() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{ClientID: "your-client-id", ClientSecret: "your-client-secret"}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	err = client.CloseProfile(context.Background(), "4f079ef8-6d26-11eb-9bc8-acde48001122",
+		monerium.CloseProfileRequest{ReasonCode: monerium.ProfileReasonCodeUserRequested})
+	var apiErr *monerium.APIError
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusConflict {
+		fmt.Println("already closed or has pending orders:", apiErr.Message)
+	} else if err != nil {
+		log.Fatal(err)
+	}
+}
+
 func ExampleChainFromID() {
 	chain, ok := monerium.ChainFromID(100)
 	fmt.Println(chain, ok)
