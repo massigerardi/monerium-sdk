@@ -81,3 +81,17 @@ func ExampleClient_UpdateProfileForm() {
 	}
 	fmt.Println("form submitted")
 }
+
+func ExampleClient_ListCountries() {
+	client, err := monerium.NewClient(monerium.Sandbox)
+	if err != nil {
+		log.Fatal(err)
+	}
+	countries, err := client.ListCountries(context.Background())
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, country := range countries {
+		fmt.Println(country.Code, country.Residency)
+	}
+}

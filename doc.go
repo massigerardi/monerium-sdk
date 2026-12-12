@@ -100,6 +100,10 @@
 // the profile.updated webhook; read the current verifications with
 // [Client.GetProfile].
 //
+// [Client.ListCountries] returns the countries Monerium supports with their
+// nationality and residency risk categories ([CountryRisk]). It is a public
+// endpoint, so it also works on a client created without credentials.
+//
 // [Client.UploadFile] uploads an onboarding document, a PDF or JPEG of at
 // most 5 MB with a file name of at most 100 characters, from an [io.Reader].
 // Monerium enforces these limits. The returned [File]'s ID is what
@@ -140,10 +144,10 @@
 // arithmetic with [Amount.Rat] and [AmountFromRat]. Chains, currencies,
 // profile kinds, verification kinds, profile reason codes, auth methods,
 // onboarding form codes such as [Occupation] and [Activity], document kinds
-// and sides, and profile, section, verification, order and IBAN states are
-// open string types such as [Chain] and [OrderState], so values Monerium
-// adds later decode without error; keep a default branch when you switch on
-// them.
+// and sides, country risk categories, and profile, section, verification,
+// order and IBAN states are open string types such as [Chain] and
+// [OrderState], so values Monerium adds later decode without error; keep a
+// default branch when you switch on them.
 //
 // [ChainFromID] maps an EVM chain ID to a [Chain], and
 // [Chain.ProductionEquivalent] and [Chain.SandboxEquivalent] map between
