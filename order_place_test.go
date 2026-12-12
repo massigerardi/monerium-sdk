@@ -55,6 +55,13 @@ func sentOrderID(t *testing.T, got capturedRequest) string {
 // the id of every request body received.
 func startOrderServer(t *testing.T, status int, responseBody string) (*Client, func() []string) {
 	t.Helper()
+	return startOrderServerFunc(t, func(string) (int, string) { return status, responseBody })
+}
+
+// startOrderServerFunc is startOrderServer with each response built by
+// respond from the id of the request body.
+func startOrderServerFunc(t *testing.T, respond func(id string) (int, string)) (*Client, func() []string) {
+	t.Helper()
 	var mu sync.Mutex
 	var ids []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +74,7 @@ func startOrderServer(t *testing.T, status int, responseBody string) (*Client, f
 		mu.Lock()
 		ids = append(ids, body.ID)
 		mu.Unlock()
+		status, responseBody := respond(body.ID)
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, responseBody)
 	}))
@@ -135,23 +143,21 @@ func TestPlaceOrderRequestShape(t *testing.T) {
 }
 
 func TestPlaceOrderGeneratesID(t *testing.T) {
-	client, captured := startCaptureClient(t, http.StatusOK, placedOrderBody)
-	var ids []string
-	for range 2 {
+	client, sent := startEchoOrderServer(t)
+	for i := range 2 {
 		got, err := client.PlaceOrder(t.Context(), testRedeemOrder().Request("0xsig"))
-		if err != nil {
-			t.Fatalf("PlaceOrder error = %v", err)
+		if err != nil || got.DecodeError != nil {
+			t.Fatalf("PlaceOrder error, DecodeError = %v, %v, want nil, nil", err, got.DecodeError)
 		}
-		sent := sentOrderID(t, <-captured)
-		if !uuidV4Pattern.MatchString(sent) {
-			t.Errorf("sent id = %q, want a lowercase UUIDv4", sent)
+		id := sent()[i]
+		if !uuidV4Pattern.MatchString(id) {
+			t.Errorf("sent id = %q, want a lowercase UUIDv4", id)
 		}
-		if got.ID != sent {
-			t.Errorf("result ID = %q, want the sent id %q", got.ID, sent)
+		if got.ID != id || got.Order == nil || got.Order.ID != id {
+			t.Errorf("result ID, Order = %q, %+v, want the sent id %q in both", got.ID, got.Order, id)
 		}
-		ids = append(ids, sent)
 	}
-	if ids[0] == ids[1] {
+	if ids := sent(); ids[0] == ids[1] {
 		t.Errorf("two calls sent the same id %q, want different ids", ids[0])
 	}
 }
@@ -171,7 +177,9 @@ func TestPlaceOrderStatus(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			client, captured := startCaptureClient(t, tt.status, tt.body)
-			got, err := client.PlaceOrder(t.Context(), testRedeemOrder().Request("0xsig"))
+			req := testRedeemOrder().Request("0xsig")
+			req.ID = placeOrderID
+			got, err := client.PlaceOrder(t.Context(), req)
 			if err != nil {
 				t.Fatalf("PlaceOrder error = %v", err)
 			}

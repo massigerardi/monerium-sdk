@@ -22,9 +22,10 @@ type PlaceOrderResult struct {
 	// Pending is true, DecodeError is set or an error is returned.
 	Order *Order
 	// DecodeError is set when Monerium answered a 2xx other than 202 but
-	// its body could not be read or decoded as an [Order]. The order was
-	// placed all the same: PlaceOrder returns a nil error, and Order is nil.
-	// Look the order up by ID instead of placing it again.
+	// its body could not be read or decoded as an [Order], or the body is
+	// empty or carries no order ID or one other than ID. The order may
+	// still have been placed: PlaceOrder returns a nil error, and Order is
+	// nil. Look the order up by ID instead of placing it again.
 	DecodeError error
 }
 
@@ -44,22 +45,29 @@ type PlaceOrderResult struct {
 //
 // Any 2xx means the order was placed, so PlaceOrder never returns an error
 // for one. When the body of a 2xx other than 202 cannot be read or decoded,
-// PlaceOrder returns a nil error with Order nil and the result's DecodeError
-// set. Timestamps in the order's meta never fail the decode: see
-// [OrderMeta].
+// is empty, or carries no order ID or one other than the ID sent, PlaceOrder
+// returns a nil error with Order nil and the result's DecodeError set; look
+// the order up by result.ID and do not place it again. Timestamps in the
+// order's meta never fail the decode: see [OrderMeta].
 //
 // The request is sent exactly once and never retried. The API has no
 // idempotency key, so after a timeout, transport error or 5xx response,
-// look the order up by its ID (GET /orders/{id}) before placing it again.
-// A non-2xx response returns an [*APIError].
+// look the order up by result.ID ([Client.GetOrder]) before placing it
+// again. A 404 ([ErrNotFound]) from that lookup soon after a timeout or
+// transport error is inconclusive: Monerium may still be processing the
+// POST, so do not take it as proof the order was not placed; look again
+// later or wait for the order webhooks. If you do place the order again,
+// set req.ID to result.ID so the retry carries the same order ID; never let
+// a fresh ID be generated for it. A non-2xx response returns an [*APIError].
 //
 // PlaceOrder validates nothing. [RedeemOrder], [CrossChainOrder] and
 // [IssueOrder.Request] validate nothing either. [RedeemOrder] and
 // [CrossChainOrder] embed the amount, address and IBAN verbatim in the
 // message the user signs, so validate them before building the message and
 // showing it to the user for signing: for example the amount with
-// [ParseAmount] (plus your own limits), the IBAN with [IBAN.Valid], and that
-// the address is the user's linked wallet address.
+// [ParseAmount] (plus your own limits), the IBAN with
+// [NormalizeIBAN](s).Valid(), and that the address is the user's linked
+// wallet address.
 func (c *Client) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (PlaceOrderResult, error) {
 	if req.ID == "" {
 		id, err := newOrderID()
@@ -77,6 +85,9 @@ func (c *Client) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (PlaceOr
 		return PlaceOrderResult{ID: req.ID, Pending: true}, nil
 	case err != nil:
 		return PlaceOrderResult{ID: req.ID, DecodeError: err}, nil
+	case order.ID != req.ID:
+		return PlaceOrderResult{ID: req.ID, DecodeError: fmt.Errorf(
+			"monerium: POST /orders: decode response: order id %q does not match the sent id %q", order.ID, req.ID)}, nil
 	}
 	return PlaceOrderResult{ID: req.ID, Order: &order}, nil
 }
