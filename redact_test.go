@@ -108,10 +108,45 @@ func TestSecretShareProfileKYCRequestLogging(t *testing.T) {
 	}
 }
 
+func TestSecretCreateWebhookSubscriptionRequestFormatting(t *testing.T) {
+	req := webhookCreateRequest()
+	formatted := map[string]string{
+		"%v":         fmt.Sprintf("%v", req),
+		"%+v":        fmt.Sprintf("%+v", req),
+		"%#v":        fmt.Sprintf("%#v", req),
+		"%s":         fmt.Sprintf("%s", req), //nolint:staticcheck // the %s verb itself is under test
+		"%q":         fmt.Sprintf("%q", req),
+		"pointer %v": fmt.Sprintf("%v", &req),
+		"pointer +v": fmt.Sprintf("%+v", &req),
+		"pointer #v": fmt.Sprintf("%#v", &req),
+		"Sprint":     fmt.Sprint(req),
+	}
+	for name, text := range formatted {
+		assertRedacted(t, name, text, webhookURL, webhookSecret)
+	}
+	if want := "{URL:" + webhookURL + " Secret:[REDACTED] Types:[iban.updated profile.error]}"; formatted["%+v"] != want {
+		t.Errorf("%%+v = %q, want %q", formatted["%+v"], want)
+	}
+}
+
+func TestSecretCreateWebhookSubscriptionRequestLogging(t *testing.T) {
+	req := webhookCreateRequest()
+	handlers := map[string]func(*bytes.Buffer) slog.Handler{
+		"text": func(b *bytes.Buffer) slog.Handler { return slog.NewTextHandler(b, nil) },
+		"json": func(b *bytes.Buffer) slog.Handler { return slog.NewJSONHandler(b, nil) },
+	}
+	for name, newHandler := range handlers {
+		var buf bytes.Buffer
+		slog.New(newHandler(&buf)).Info("subscribe", slog.Any("request", req))
+		assertRedacted(t, name+" log", buf.String(), webhookURL, webhookSecret)
+	}
+}
+
 func TestSecretFieldsLeftOutOfJSON(t *testing.T) {
 	creds := Credentials{ClientID: "id", ClientSecret: "s3cr3t", RedirectURL: "https://x"}
 	authReq := AuthCodeRequest{URL: "u", State: "st", Verifier: "v3rifier"}
 	kycReq := ShareProfileKYCRequest{Kind: ProfileKindCorporate, Token: "sumsub-tok-secret"}
+	webhookReq := webhookCreateRequest()
 	tests := []struct {
 		name, kept, secret string
 		value              any
@@ -122,6 +157,8 @@ func TestSecretFieldsLeftOutOfJSON(t *testing.T) {
 		{"*AuthCodeRequest", `"State":"st"`, "v3rifier", &authReq},
 		{"ShareProfileKYCRequest", `"Kind":"corporate"`, "sumsub-tok-secret", kycReq},
 		{"*ShareProfileKYCRequest", `"Kind":"corporate"`, "sumsub-tok-secret", &kycReq},
+		{"CreateWebhookSubscriptionRequest", `"URL":"` + webhookURL + `"`, webhookSecret, webhookReq},
+		{"*CreateWebhookSubscriptionRequest", `"URL":"` + webhookURL + `"`, webhookSecret, &webhookReq},
 	}
 	for _, tt := range tests {
 		encoded, err := json.Marshal(tt.value)
