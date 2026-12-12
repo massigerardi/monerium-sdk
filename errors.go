@@ -32,11 +32,18 @@ var (
 	// ErrValidation matches an *APIError for a 400 Bad Request or a
 	// 422 Unprocessable Entity response.
 	ErrValidation = errors.New("monerium: validation failed")
+	// ErrReauthorizationRequired matches the error of a call on a
+	// [Client.ForUser] client whose token can no longer be refreshed: it has
+	// no refresh token, or Monerium rejected the refresh token with a 400 or
+	// 401. The user must authorize the app again through
+	// [Client.AuthCodeURL] and [Client.Exchange].
+	ErrReauthorizationRequired = errors.New("monerium: reauthorization required")
 )
 
 // APIError is the error returned for an HTTP response outside 200-299.
 // Use [errors.As] to read its fields and [errors.Is] to match it against
-// [ErrNotFound], [ErrUnauthorized], [ErrRateLimited] and [ErrValidation].
+// [ErrNotFound], [ErrUnauthorized], [ErrRateLimited], [ErrValidation] and
+// [ErrReauthorizationRequired].
 type APIError struct {
 	// StatusCode is the HTTP status of the response, never taken from the body.
 	StatusCode int
@@ -66,6 +73,9 @@ type APIError struct {
 	// cause is the error the response was reported through, such as an
 	// *oauth2.RetrieveError from the token endpoint, or nil.
 	cause error
+	// reauthorizationRequired reports a rejected user token refresh, which
+	// matches ErrReauthorizationRequired.
+	reauthorizationRequired bool
 }
 
 // errorBody is the JSON shape of a Monerium error response.
@@ -99,7 +109,8 @@ func replaceControlCharacter(r rune) rune {
 	return r
 }
 
-// Is reports whether target is the sentinel matching e's status code.
+// Is reports whether target is the sentinel matching e's status code, or
+// ErrReauthorizationRequired for a rejected user token refresh.
 func (e *APIError) Is(target error) bool {
 	switch target {
 	case ErrNotFound:
@@ -110,6 +121,8 @@ func (e *APIError) Is(target error) bool {
 		return e.StatusCode == http.StatusTooManyRequests
 	case ErrValidation:
 		return e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusUnprocessableEntity
+	case ErrReauthorizationRequired:
+		return e.reauthorizationRequired
 	}
 	return false
 }
@@ -157,10 +170,14 @@ func newAPIErrorFromBody(resp *http.Response, data []byte) *APIError {
 	return apiErr
 }
 
-// newTokenAPIError returns the *APIError for the token-endpoint response
-// in err, keeping err's *oauth2.RetrieveError as its cause. It returns nil
-// when err holds no *oauth2.RetrieveError with a response.
+// newTokenAPIError returns err when it is an *APIError, such as one a user
+// token source built, and otherwise the *APIError for the token-endpoint
+// response in err, keeping err's *oauth2.RetrieveError as its cause. It
+// returns nil when err holds no *oauth2.RetrieveError with a response.
 func newTokenAPIError(err error) *APIError {
+	if apiErr, ok := err.(*APIError); ok {
+		return apiErr
+	}
 	var retrieveErr *oauth2.RetrieveError
 	if !errors.As(err, &retrieveErr) || retrieveErr.Response == nil {
 		return nil
