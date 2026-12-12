@@ -54,8 +54,16 @@
 // [errors.Is] matches it against [ErrNotFound], [ErrUnauthorized],
 // [ErrRateLimited] and [ErrValidation]. Transport and context failures are
 // not *APIErrors; they match [context.Canceled] or [context.DeadlineExceeded]
-// as described above. The SDK never retries a request, so the caller decides
-// whether to wait for RetryAfter and try again.
+// as described above. The SDK never retries a request, including POSTs,
+// token requests, transport failures and 401 responses, so the caller
+// decides whether to wait for RetryAfter and try again.
+//
+// [Credentials] print and log with the client secret replaced by
+// [REDACTED], and errors never contain the access token or client secret.
+// When a failed token response echoes the client secret, it is replaced by
+// [REDACTED] in the [*APIError] and in the [*oauth2.RetrieveError] it wraps,
+// and that error does not keep the token request. The SDK writes no logs;
+// if you log in your own transport, leave out the Authorization header.
 //
 // Money amounts are [Amount] values: the exact decimal strings Monerium
 // sends, never floats. Validate one with [ParseAmount], and do exact
