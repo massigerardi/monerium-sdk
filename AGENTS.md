@@ -6,6 +6,7 @@
 
 - Repo root: package `monerium`, the SDK itself (`doc.go` holds the package overview).
 - `webhook/`: package `webhook`, receiving Monerium webhooks (`doc.go` holds its overview). It may import the root package; the root package never imports it.
+- `integration/`: a nested Go module (`github.com/massigerardi/monerium-sdk/integration`, package `integration`, `_test.go` files only) with the opt-in sandbox tests. It is the only place `github.com/ethereum/go-ethereum` may appear, and the root package never imports it. Root `./...` commands skip it.
 - `.planning/`: the GSD plan (project, requirements, roadmap, research). Do not edit it by hand.
 
 ## Setup
@@ -37,10 +38,28 @@ docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
   sh -c 'go vet ./... && go test -race -shuffle=on -count=1 ./...'
 ```
 
+The root commands skip the nested `integration/` module, so check it separately when you change it. In `integration/`, after `go mod download`:
+
+```sh
+go build ./...
+go vet ./...
+go mod tidy -diff         # must exit 0 with no output
+golangci-lint run ./...
+go test -count=1 -v ./... # with no MONERIUM_* variables set: the signer test passes, the sandbox tests skip
+```
+
+From the repo root, check that the skipped run needs no network:
+
+```sh
+docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
+  -v "$PWD":/src:ro -v "$(go env GOMODCACHE)":/go/pkg/mod:ro -w /src/integration golang:1.26 \
+  sh -c 'go vet ./... && go test -count=1 -v ./...'
+```
+
 ## Conventions
 
 - Every Go file stays under 300 lines; functions are small and single-purpose.
-- Dependencies: stdlib plus `golang.org/x/oauth2` only.
+- Dependencies: the root module uses stdlib plus `golang.org/x/oauth2` only. The nested `integration/` module may also require `github.com/ethereum/go-ethereum`; the root `go.mod` never does.
 - `go.mod` keeps the `go 1.26.0` floor with no `toolchain` line. Do not use Go 1.27-only APIs (`strings.CutLast`, `uuid`, `url.URL.Clone`, `httptest.NewTestServer`, `encoding/json/v2`); `go test` fails on them through the `stdversion` vet check.
 - Error messages start with `monerium: `. Handle every error explicitly.
 - Tokens, client secrets and other credentials never appear in errors or logs.
@@ -67,5 +86,5 @@ docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
 - Every endpoint method gets a `Test<Method>RequestShape` test.
 - That test uses the request-shape harness in `setup_test.go`: `startCaptureClient` (a capture server plus a client with a fixed bearer token) and `assertRequest`, which checks method, path, query, `Accept`, `User-Agent`, `Authorization`, `Content-Type` and the body as canonical JSON. Multipart requests (such as `UploadFile`) check the same headers by hand with `assertQuery`, `assertHeader` and `assertOptionalHeader`, and parse the body with `mime.ParseMediaType` and `mime/multipart` instead of `assertRequest`'s JSON comparison.
 - Token-endpoint requests (form bodies sent by `golang.org/x/oauth2`) check the same things by hand, as the existing `/auth/token` tests do (`TestPartnerAuthTokenRequestShape`, `TestExchangeRequestShape`, `TestForUserRefreshRequestShape`).
-- Tests talk only to `httptest` servers on loopback, never to the network.
+- Tests talk only to `httptest` servers on loopback, never to the network. The exception is the opt-in sandbox suite in the nested `integration/` module, which talks to the Monerium sandbox when its `MONERIUM_*` variables are set and skips otherwise; see [integration/README.md](integration/README.md).
 - CI (`.github/workflows/ci.yml`) runs `go vet` and the tests with networking disabled.
