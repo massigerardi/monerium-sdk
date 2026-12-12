@@ -88,6 +88,11 @@
 // asynchronously. A profile that is already closed, or has pending orders,
 // returns an [*APIError] with status 409.
 //
+// [Client.UploadFile] uploads an onboarding document, a PDF or JPEG of at
+// most 5 MB with a file name of at most 100 characters, from an [io.Reader].
+// Monerium enforces these limits. The returned [File]'s ID is what
+// onboarding verifications and orders reference.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //

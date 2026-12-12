@@ -29,6 +29,23 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	if err != nil {
 		return err
 	}
+	return c.receive(req, out)
+}
+
+// doEncoded is do for a body already encoded as contentType, such as a
+// multipart form. The body is sent as given, with its Content-Length.
+func (c *Client) doEncoded(ctx context.Context, method, path, contentType string, body []byte, out any) error {
+	req, err := c.newBodyRequest(ctx, method, path, nil, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", contentType)
+	return c.receive(req, out)
+}
+
+// receive sends req once and decodes a 2xx JSON response into out, unless
+// out is nil. Any other status returns an *APIError.
+func (c *Client) receive(req *http.Request, out any) error {
 	resp, err := c.send(req)
 	if err != nil {
 		return err
@@ -48,9 +65,26 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 }
 
 // newRequest builds a request for path under the base URL, bound to ctx.
-// A non-nil body is sent as JSON. path must start with "/", so the request
-// can never go to a host other than the base URL's.
+// A non-nil body is sent as JSON.
 func (c *Client) newRequest(ctx context.Context, method, path string, query url.Values, body any) (*http.Request, error) {
+	bodyReader, err := encodeBody(body)
+	if err != nil {
+		return nil, fmt.Errorf("monerium: %s %s: encode request: %w", method, path, err)
+	}
+	req, err := c.newBodyRequest(ctx, method, path, query, bodyReader)
+	if err != nil {
+		return nil, err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	return req, nil
+}
+
+// newBodyRequest builds a request for path under the base URL that sends
+// body, bound to ctx. path must start with "/", so the request can never go
+// to a host other than the base URL's.
+func (c *Client) newBodyRequest(ctx context.Context, method, path string, query url.Values, body io.Reader) (*http.Request, error) {
 	if !strings.HasPrefix(path, "/") {
 		return nil, fmt.Errorf("monerium: %s %s: path does not start with /", method, path)
 	}
@@ -58,16 +92,9 @@ func (c *Client) newRequest(ctx context.Context, method, path string, query url.
 	if encoded := query.Encode(); encoded != "" {
 		requestURL += "?" + encoded
 	}
-	bodyReader, err := encodeBody(body)
-	if err != nil {
-		return nil, fmt.Errorf("monerium: %s %s: encode request: %w", method, path, err)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, requestURL, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, method, requestURL, body)
 	if err != nil {
 		return nil, fmt.Errorf("monerium: %s %s: %w", method, path, unwrapURLError(err))
-	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
 	}
 	return req, nil
 }
