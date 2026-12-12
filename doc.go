@@ -10,7 +10,10 @@
 // custom environment, for example a proxy or an [net/http/httptest] server
 // in tests. A custom base URL must use https; plain http is only accepted
 // for loopback hosts (localhost, 127.0.0.1, ::1). Trailing slashes are
-// trimmed and a path prefix is kept.
+// trimmed and a path prefix is kept. To test code that uses the client,
+// point it at a fake API from package
+// [github.com/massigerardi/monerium-sdk/moneriumtest], which serves the
+// Monerium-shaped responses you register.
 //
 // The OAuth token URL is always derived from the environment as
 // base URL + "/auth/token" and cannot be configured on its own, so
