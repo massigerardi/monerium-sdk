@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/massigerardi/monerium-sdk"
@@ -44,6 +45,43 @@ func ExampleWithCredentials() {
 	}
 	fmt.Println(client != nil)
 	// Output: true
+}
+
+func ExampleClient_AuthCodeURL() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+			RedirectURL:  "https://app.example.com/callback",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request, err := client.AuthCodeURL(monerium.AuthCodeOptions{
+		Address:   "0x59cffEC9a4E2b1e1C3A5F0dDa4bE5d1A56A1A1A1",
+		Signature: "0xsignature-of-the-link-address-message",
+		Chain:     monerium.ChainSepolia,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Store request.State and request.Verifier in the user's session, then
+	// redirect the user to request.URL.
+	authorizeURL, err := url.Parse(request.URL)
+	if err != nil {
+		log.Fatal(err)
+	}
+	query := authorizeURL.Query()
+	fmt.Println(authorizeURL.Scheme + "://" + authorizeURL.Host + authorizeURL.Path)
+	fmt.Println(query.Get("code_challenge_method"))
+	fmt.Println(query.Get("address"))
+	fmt.Println(query.Get("chain"))
+	// Output:
+	// https://api.monerium.dev/auth
+	// S256
+	// 0x59cffEC9a4E2b1e1C3A5F0dDa4bE5d1A56A1A1A1
+	// sepolia
 }
 
 func ExampleAPIError() {

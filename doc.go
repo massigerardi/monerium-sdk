@@ -36,6 +36,18 @@
 // the environment's host. A client caches its token, so create one Client
 // and reuse it rather than creating one per request.
 //
+// To let a user authorize your app with Monerium's authorization-code flow,
+// also set RedirectURL in [Credentials] to the redirect URI registered with
+// Monerium. [Client.AuthCodeURL] then returns an [AuthCodeRequest]: a URL on
+// the environment's /auth with PKCE (S256), plus a fresh State and Verifier
+// on every call. Store State and Verifier server-side, for example in the
+// user's session, and redirect the user to the URL. On the callback, compare
+// its state parameter with State yourself before using the code; Verifier is
+// needed to exchange it. Linking a wallet during consent is optional: set
+// Address, Chain and Signature in [AuthCodeOptions], where Signature is your
+// signature of Monerium's link-address message. The SDK never signs anything.
+// AuthCodeURL does no network I/O.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
