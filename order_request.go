@@ -1,8 +1,8 @@
 package monerium
 
 // PlaceOrderRequest is the POST /orders request body. Build it with
-// [RedeemOrder.Request] rather than by hand, so the signed Message and the
-// fields it describes match.
+// [RedeemOrder.Request] or [CrossChainOrder.Request] rather than by hand, so
+// the signed Message and the fields it describes match.
 type PlaceOrderRequest struct {
 	// Kind is whether the order is a redeem or an issue.
 	Kind OrderKind `json:"kind"`
@@ -36,8 +36,9 @@ type PlaceOrderRequest struct {
 type Counterpart struct {
 	// Identifier is the counterpart's account.
 	Identifier CounterpartIdentifier `json:"identifier"`
-	// Details describes who owns the account.
-	Details CounterpartDetails `json:"details"`
+	// Details describes who owns the account. It is omitted when zero, as
+	// it is for a chain counterpart.
+	Details CounterpartDetails `json:"details,omitzero"`
 }
 
 // CounterpartIdentifier identifies a counterpart's account.
@@ -46,7 +47,13 @@ type CounterpartIdentifier struct {
 	Standard CounterpartStandard `json:"standard"`
 	// IBAN is the counterpart's IBAN when Standard is
 	// [CounterpartStandardIBAN].
-	IBAN IBAN `json:"iban"`
+	IBAN IBAN `json:"iban,omitempty"`
+	// Address is the counterpart's wallet address when Standard is
+	// [CounterpartStandardChain].
+	Address string `json:"address,omitempty"`
+	// Chain is the chain of Address when Standard is
+	// [CounterpartStandardChain].
+	Chain Chain `json:"chain,omitempty"`
 }
 
 // CounterpartDetails describes who owns a counterpart's account, in one of
