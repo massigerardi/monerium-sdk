@@ -121,6 +121,15 @@
 // [Client.ListTokens] returns the supported [Token]s, each with its currency,
 // ticker, symbol, chain, contract address and decimals. Never hard-code token
 // contract addresses; read them from ListTokens.
+// [Client.ListPendingSignatures] lists the Safe/multisig signature requests
+// still waiting for a signature, such as a link or order that came back 202,
+// optionally filtered with [ListPendingSignaturesOptions], and returns them
+// with Monerium's total count in [PendingSignatures].
+//
+// [Client.RequestIBAN] requests an EUR IBAN for a linked address on a chain.
+// Its [IBANRequestResult]'s Outcome tells created, pending (202, finished
+// through the iban.updated webhook) and not modified (304, the profile
+// already has an IBAN) apart; the 304 is a result, not an error.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:

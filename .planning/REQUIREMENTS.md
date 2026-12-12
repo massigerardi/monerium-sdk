@@ -38,8 +38,8 @@
 - [x] **ADDR-02**: Developer can list linked addresses and get a single address.
 - [x] **ADDR-03**: Developer can get balances for an address on a chain, optionally filtered by one or more currencies.
 - [ ] **ADDR-04**: Developer can list supported tokens (currency, chain, contract address, decimals).
-- [ ] **ADDR-05**: Developer can list pending signatures (multisig), including the total count.
-- [ ] **IBAN-01**: Developer can request an IBAN for an address and chain. The result distinguishes created, pending (202) and not modified (304).
+- [x] **ADDR-05**: Developer can list pending signatures (multisig), including the total count.
+- [x] **IBAN-01**: Developer can request an IBAN for an address and chain. The result distinguishes created, pending (202) and not modified (304).
 - [ ] **IBAN-02**: Developer can list IBANs and get a single IBAN.
 - [ ] **IBAN-03**: Developer can move an IBAN to another address or chain.
 
@@ -122,8 +122,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ADDR-02 | Phase 2 | Complete |
 | ADDR-03 | Phase 2 | Complete |
 | ADDR-04 | Phase 2 | Pending |
-| ADDR-05 | Phase 2 | Pending |
-| IBAN-01 | Phase 2 | Pending |
+| ADDR-05 | Phase 2 | Complete |
+| IBAN-01 | Phase 2 | Complete |
 | IBAN-02 | Phase 2 | Pending |
 | IBAN-03 | Phase 2 | Pending |
 | ORDR-01 | Phase 3 | Pending |
