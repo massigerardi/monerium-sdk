@@ -48,6 +48,13 @@
 // signature of Monerium's link-address message. The SDK never signs anything.
 // AuthCodeURL does no network I/O.
 //
+// After checking state, call [Client.Exchange] with the callback's code and
+// the stored Verifier: Exchange(ctx, code, Verifier). It returns an
+// [*oauth2.Token] with the user's access and refresh token for you to store.
+// The token is a secret, so never log it. A failed exchange returns an
+// [*APIError] for /auth/token with the code and verifier replaced by
+// [REDACTED].
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //

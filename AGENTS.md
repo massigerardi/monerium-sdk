@@ -36,7 +36,7 @@ golangci-lint run ./...
 - Error messages start with `monerium: `. Handle every error explicitly.
 - Tokens, client secrets and other credentials never appear in errors or logs.
 - Options never mutate values the caller passes in; copy them instead (for example a `*http.Client`).
-- All HTTP requests go through the request core in `request.go` (`do`, or `send` for requests built elsewhere such as multipart); no other file calls `http.NewRequest*` or `httpClient.Do`, and every API method takes `ctx context.Context` as its first argument.
+- All HTTP requests go through the request core in `request.go` (`do`, or `send` for requests built elsewhere such as multipart); no other file calls `http.NewRequest*` or `httpClient.Do`, and every API method takes `ctx context.Context` as its first argument. The exception is token-endpoint requests (the partner `client_credentials` token source and the authorization-code `Exchange`): `golang.org/x/oauth2` sends them through the client's same-origin copy of the HTTP client (`withSameOriginRedirects`), not through `request.go`.
 - Authentication is added by the HTTP client's transport (`oauth2.Transport`, set up in `auth.go`); the request core never reads or sets `Authorization`. Token sources are built once in `NewClient` with a background context, never a request context.
 - Requests are sent exactly once: no retry loop, no retrying RoundTripper, no forced token refresh, and never an `Idempotency-Key`/`X-Idempotency-Key` header (it makes net/http replay a POST).
 - Types that hold a secret implement `String`, `GoString` and `LogValue` that redact it as `[REDACTED]` (see `Credentials` in `redact.go`; update them when adding fields). Token-endpoint errors are sanitized in `redact.go` before they become `*APIError`.
