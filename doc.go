@@ -158,19 +158,19 @@
 // a timeout or transport error is inconclusive, since Monerium may still be
 // processing the POST: look again later or wait for the order webhooks. If
 // you do place the order again, set the request's ID to result.ID so the
-// retry carries the same order ID. [Client.ListOrders] lists
-// orders, optionally filtered with [ListOrdersOptions] by address,
-// transaction hash, profile, memo and state, and [Client.GetOrder] gets one
-// by ID. [Client.ListOrderPayments] lists the payments Monerium processed for
-// an order, such as the SEPA payout of a redeem order and any refund, with
-// their references for reconciliation. [IssueOrder] (Beta, needs the
-// application's order.create.issue scope) builds an unsigned issue order
-// that mints tokens for a payment the application received outside
-// Monerium; Monerium processes it only after [Client.AddOrderPayment] adds
-// that payment, which is allowed once per order. The builders validate
-// nothing, so validate the amount, address and IBAN (with
-// [NormalizeIBAN](s).Valid()) before showing the message to the user for
-// signing.
+// retry carries the same order ID; never let a fresh ID be generated for it.
+// [Client.ListOrders] lists orders, optionally filtered with
+// [ListOrdersOptions] by address, transaction hash, profile, memo and state,
+// and [Client.GetOrder] gets one by ID. [Client.ListOrderPayments] lists the
+// payments Monerium processed for an order, such as the SEPA payout of a
+// redeem order and any refund, with their references for reconciliation.
+// [IssueOrder] (Beta, needs the application's order.create.issue scope)
+// builds an unsigned issue order that mints tokens for a payment the
+// application received outside Monerium; Monerium processes it only after
+// [Client.AddOrderPayment] adds that payment, which is allowed once per
+// order. The builders validate nothing, so validate the amount, address and
+// IBAN (with [NormalizeIBAN](s).Valid()) before showing the message to the
+// user for signing.
 //
 // Partners receive events through webhook subscriptions.
 // [Client.CreateWebhookSubscription] subscribes a URL to [WebhookEventType]s
