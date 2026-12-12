@@ -28,6 +28,14 @@ go mod tidy -diff         # must exit 0 with no output
 golangci-lint run ./...
 ```
 
+To check that the suite needs no network, run vet and the tests in a container with networking disabled (run `go mod download` first if the module cache is empty):
+
+```sh
+docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
+  -v "$PWD":/src:ro -v "$(go env GOMODCACHE)":/go/pkg/mod:ro -w /src golang:1.26 \
+  sh -c 'go vet ./... && go test -race -shuffle=on -count=1 ./...'
+```
+
 ## Conventions
 
 - Every Go file stays under 300 lines; functions are small and single-purpose.
@@ -43,3 +51,11 @@ golangci-lint run ./...
 - Non-2xx responses become `*APIError` through `newAPIError` in `errors.go`; code that calls `send` directly must use it too. Only HTTP responses produce `*APIError`; transport and context failures stay wrapped errors.
 - Money fields use `Amount` (never `float32`/`float64`, `json.Number` or `strconv.ParseFloat`). Every API enum is an open `type X string` with doc-commented constants: no `iota`, no custom unmarshal that rejects unknown values, and no `DisallowUnknownFields`.
 - Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).
+
+## Testing
+
+- Every endpoint method gets a `Test<Method>RequestShape` test.
+- That test uses the request-shape harness in `setup_test.go`: `startCaptureClient` (a capture server plus a client with a fixed bearer token) and `assertRequest`, which checks method, path, query, `Accept`, `User-Agent`, `Authorization`, `Content-Type` and the body as canonical JSON.
+- Token-endpoint requests (form bodies sent by `golang.org/x/oauth2`) check the same things by hand, as the existing `/auth/token` tests do (`TestPartnerAuthTokenRequestShape`, `TestExchangeRequestShape`, `TestForUserRefreshRequestShape`).
+- Tests talk only to `httptest` servers on loopback, never to the network.
+- CI (`.github/workflows/ci.yml`) runs `go vet` and the tests with networking disabled.
