@@ -174,6 +174,8 @@
 // There is no delete: set [WebhookSubscriptionStateInactive] to turn a
 // subscription off. Setting [WebhookSubscriptionStateActive] reactivates a
 // subscription Monerium deactivated, but missed events are not replayed.
+// Deliveries are verified with this module's webhook subpackage: build a
+// verifier from the secret with webhook.NewVerifier.
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:
