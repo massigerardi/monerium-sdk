@@ -26,7 +26,7 @@
 ### Profiles & Onboarding
 
 - [x] **PROF-01**: Developer can list profiles and get a profile by id, typed as personal or corporate.
-- [ ] **PROF-02**: Developer can create a profile (whitelabel), optionally with a client-supplied id.
+- [x] **PROF-02**: Developer can create a profile (whitelabel), optionally with a client-supplied id.
 - [x] **PROF-03**: Developer can close a profile.
 - [ ] **PROF-04**: Developer can share a Sumsub KYC token, submit the onboarding form and list verifications for a profile. `details` is passed through as raw JSON.
 - [ ] **PROF-05**: Developer can upload an onboarding file (multipart `POST /files`) from an `io.Reader`.
@@ -113,7 +113,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTH-05 | Phase 1 | Complete |
 | AUTH-06 | Phase 1 | Complete |
 | PROF-01 | Phase 2 | Complete |
-| PROF-02 | Phase 2 | Pending |
+| PROF-02 | Phase 2 | Complete |
 | PROF-03 | Phase 2 | Complete |
 | PROF-04 | Phase 2 | Pending |
 | PROF-05 | Phase 2 | Pending |
