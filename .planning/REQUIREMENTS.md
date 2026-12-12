@@ -41,7 +41,7 @@
 - [x] **ADDR-05**: Developer can list pending signatures (multisig), including the total count.
 - [x] **IBAN-01**: Developer can request an IBAN for an address and chain. The result distinguishes created, pending (202) and not modified (304).
 - [x] **IBAN-02**: Developer can list IBANs and get a single IBAN.
-- [ ] **IBAN-03**: Developer can move an IBAN to another address or chain.
+- [x] **IBAN-03**: Developer can move an IBAN to another address or chain.
 
 ### Orders
 
@@ -125,7 +125,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ADDR-05 | Phase 2 | Complete |
 | IBAN-01 | Phase 2 | Complete |
 | IBAN-02 | Phase 2 | Complete |
-| IBAN-03 | Phase 2 | Pending |
+| IBAN-03 | Phase 2 | Complete |
 | ORDR-01 | Phase 3 | Pending |
 | ORDR-02 | Phase 3 | Pending |
 | ORDR-03 | Phase 3 | Pending |
