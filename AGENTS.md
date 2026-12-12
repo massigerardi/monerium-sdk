@@ -37,6 +37,7 @@ golangci-lint run ./...
 - Tokens, client secrets and other credentials never appear in errors or logs.
 - Options never mutate values the caller passes in; copy them instead (for example a `*http.Client`).
 - All HTTP requests go through the request core in `request.go` (`do`, or `send` for requests built elsewhere such as multipart); no other file calls `http.NewRequest*` or `httpClient.Do`, and every API method takes `ctx context.Context` as its first argument.
+- Authentication is added by the HTTP client's transport (`oauth2.Transport`, set up in `auth.go`); the request core never reads or sets `Authorization`. Token sources are built once in `NewClient` with a background context, never a request context.
 - Non-2xx responses become `*APIError` through `newAPIError` in `errors.go`; code that calls `send` directly must use it too. Only HTTP responses produce `*APIError`; transport and context failures stay wrapped errors.
 - Money fields use `Amount` (never `float32`/`float64`, `json.Number` or `strconv.ParseFloat`). Every API enum is an open `type X string` with doc-commented constants: no `iota`, no custom unmarshal that rejects unknown values, and no `DisallowUnknownFields`.
 - Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).

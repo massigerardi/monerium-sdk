@@ -24,6 +24,18 @@
 // User-Agent monerium-sdk-go/<version>; [WithUserAgent] appends your own
 // product token after it.
 //
+// To authenticate as a partner, pass your OAuth2 client credentials with
+// [WithCredentials]. The client fetches an access token from the
+// environment's /auth/token on the first request, caches it, fetches a new
+// one when it expires and sends it as a bearer token on every request. Token
+// requests go through the client's *http.Client, so its Timeout bounds them,
+// but not through the per-call context, because the cached token outlives
+// any single call. A failed token request returns an [*APIError] for the
+// /auth/token response. Once credentials are set, redirects to another
+// scheme or host are refused, so neither the token nor the credentials leave
+// the environment's host. A client caches its token, so create one Client
+// and reuse it rather than creating one per request.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
