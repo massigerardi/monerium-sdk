@@ -8,7 +8,7 @@ are ticked in `.planning/REQUIREMENTS.md`, and checks it off with its job id.
 - [x] CORE-03: Every request sends `Accept: application/vnd.monerium.api-v2+json` and respects `context.Context` cancellation and deadlines. [phase 1] (after CORE-01) → 003-request-core
 - [x] CORE-04: Developer can inspect failures as `*APIError` (status code, code, status, message, field errors, Retry-After) via `errors.As`. HTML, empty and non-JSON error bodies are also handled. [phase 1] (after CORE-03) → 004-typed-api-errors
 - [x] CORE-05: Amounts are a string-backed `Amount` type (never `float64`). Enums (chain, currency, profile/order/IBAN states) are open string types that decode unknown values without error. [phase 1] (after CORE-01) → 005-amount-open-enums
-- [ ] CORE-06: The SDK never automatically retries requests. Tokens and secrets never appear in logs, `%+v` output or error strings. [phase 1] (after AUTH-01)
+- [x] CORE-06: The SDK never automatically retries requests. Tokens and secrets never appear in logs, `%+v` output or error strings. [phase 1] (after AUTH-01) → 007-no-retries-no-secrets
 - [x] AUTH-01: Developer can authenticate as a partner via OAuth2 `client_credentials`, with automatic token caching and refresh (`AuthStyleInParams`, background-context token source). [phase 1] (after CORE-03, CORE-04) → 006-partner-client-credentials
 - [ ] AUTH-02: Developer can build an authorization URL with PKCE (S256) and state, including optional wallet-linking parameters (address, signature, chain). [phase 1] (after CORE-01)
 - [ ] AUTH-03: Developer can exchange an authorization code plus PKCE verifier for user tokens (access and refresh token). [phase 1] (after AUTH-02, CORE-04)
