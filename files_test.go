@@ -59,6 +59,16 @@ func (failingReader) Read([]byte) (int, error) {
 	return 0, errReadFile
 }
 
+// endlessReader is a file reader that never ends: every read fills p.
+type endlessReader struct{}
+
+func (endlessReader) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 'x'
+	}
+	return len(p), nil
+}
+
 func TestUploadFileRequestShape(t *testing.T) {
 	client, captured := startCaptureClient(t, http.StatusOK, uploadedFileBody)
 	if _, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent)); err != nil {
@@ -218,6 +228,27 @@ func TestUploadFileRejectsArguments(t *testing.T) {
 			}
 			assertCount(t, "requests", requests, 0)
 		})
+	}
+}
+
+func TestUploadFileRejectsOversizedFile(t *testing.T) {
+	srv, requests := startStatusServer(t, http.StatusOK)
+	client := newServerClient(t, srv.URL)
+
+	got, err := client.UploadFile(t.Context(), uploadName, endlessReader{})
+	assertNilFile(t, got)
+	if want := "monerium: UploadFile: file exceeds 16 MiB"; err == nil || err.Error() != want {
+		t.Errorf("error = %v, want %q", err, want)
+	}
+	assertCount(t, "requests", requests, 0)
+}
+
+func TestUploadFileSizeLimit(t *testing.T) {
+	if _, _, err := encodeFileForm(uploadName, io.LimitReader(endlessReader{}, maxUploadBytes)); err != nil {
+		t.Errorf("encodeFileForm(%d bytes) error = %v, want nil", maxUploadBytes, err)
+	}
+	if _, _, err := encodeFileForm(uploadName, io.LimitReader(endlessReader{}, maxUploadBytes+1)); err == nil {
+		t.Errorf("encodeFileForm(%d bytes) error = nil, want an error", maxUploadBytes+1)
 	}
 }
 
