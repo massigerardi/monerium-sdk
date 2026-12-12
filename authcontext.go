@@ -76,6 +76,8 @@ type ProfileSummary struct {
 	Name string `json:"name"`
 	// State is the profile's onboarding state.
 	State ProfileState `json:"state"`
+	// Meta explains the profile's state, for example why it was closed.
+	Meta ProfileMeta `json:"meta"`
 }
 
 // AuthContext calls GET /auth/context and returns who the client is

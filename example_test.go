@@ -169,6 +169,54 @@ func ExampleClient_AuthContext() {
 	}
 }
 
+func ExampleClient_ListProfiles() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	profiles, err := client.ListProfiles(context.Background(), &monerium.ListProfilesOptions{
+		State: monerium.ProfileStateApproved,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, profile := range profiles {
+		fmt.Println(profile.ID, profile.Kind, profile.Name)
+	}
+}
+
+func ExampleClient_GetProfile() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	profile, err := client.GetProfile(context.Background(), "4f079ef8-6d26-11eb-9bc8-acde48001122")
+	if err != nil {
+		log.Fatal(err)
+	}
+	switch profile.Kind {
+	case monerium.ProfileKindPersonal:
+		fmt.Println("person:", profile.Name)
+	case monerium.ProfileKindCorporate:
+		fmt.Println("company:", profile.Name)
+	default:
+		fmt.Println("other profile kind:", profile.Kind)
+	}
+	for _, verification := range profile.Verifications {
+		fmt.Println(verification.Kind, verification.State)
+	}
+}
+
 func ExampleChainFromID() {
 	chain, ok := monerium.ChainFromID(100)
 	fmt.Println(chain, ok)
