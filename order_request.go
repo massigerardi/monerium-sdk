@@ -1,8 +1,9 @@
 package monerium
 
 // PlaceOrderRequest is the POST /orders request body. Build it with
-// [RedeemOrder.Request] or [CrossChainOrder.Request] rather than by hand, so
-// the signed Message and the fields it describes match.
+// [RedeemOrder.Request], [CrossChainOrder.Request] or [IssueOrder.Request]
+// rather than by hand, so the signed Message and the fields it describes
+// match.
 type PlaceOrderRequest struct {
 	// ID is the order's UUID, chosen by the caller. When it is empty,
 	// [Client.PlaceOrder] generates a random UUIDv4. The builders leave it
@@ -20,11 +21,13 @@ type PlaceOrderRequest struct {
 	Amount Amount `json:"amount"`
 	// Counterpart is who receives the money.
 	Counterpart Counterpart `json:"counterpart"`
-	// Message is the exact text Signature signs.
-	Message string `json:"message"`
+	// Message is the exact text Signature signs. It is empty, and so
+	// omitted, for an issue order.
+	Message string `json:"message,omitempty"`
 	// Signature is the caller's signature of Message by Address, or "0x"
-	// for Safe (ERC-1271) on-chain signing.
-	Signature string `json:"signature"`
+	// for Safe (ERC-1271) on-chain signing. It is empty, and so omitted, for
+	// an issue order.
+	Signature string `json:"signature,omitempty"`
 	// Memo is the optional payment reference; it is omitted when empty.
 	Memo string `json:"memo,omitempty"`
 	// ReferenceNumber is the optional reference number; it is omitted when

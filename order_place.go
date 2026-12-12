@@ -29,7 +29,7 @@ type PlaceOrderResult struct {
 }
 
 // PlaceOrder calls POST /orders to place the order in req, built with
-// [RedeemOrder.Request] or [CrossChainOrder.Request].
+// [RedeemOrder.Request], [CrossChainOrder.Request] or [IssueOrder.Request].
 //
 // Every order is sent with an ID: req.ID as given when it is not empty, or
 // a random UUIDv4 otherwise. The result's ID carries that ID even when
@@ -53,8 +53,9 @@ type PlaceOrderResult struct {
 // look the order up by its ID (GET /orders/{id}) before placing it again.
 // A non-2xx response returns an [*APIError].
 //
-// PlaceOrder validates nothing. [RedeemOrder] and [CrossChainOrder] validate
-// nothing either and embed the amount, address and IBAN verbatim in the
+// PlaceOrder validates nothing. [RedeemOrder], [CrossChainOrder] and
+// [IssueOrder.Request] validate nothing either. [RedeemOrder] and
+// [CrossChainOrder] embed the amount, address and IBAN verbatim in the
 // message the user signs, so validate them before building the message and
 // showing it to the user for signing: for example the amount with
 // [ParseAmount] (plus your own limits), the IBAN with [IBAN.Valid], and that
