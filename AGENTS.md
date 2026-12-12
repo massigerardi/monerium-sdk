@@ -59,6 +59,7 @@ docker run --rm --network none -e GOPROXY=off -e GOTOOLCHAIN=local \
 - Webhook verification lives only in `webhook/`, runs on the raw request body bytes (never re-encoded JSON) and compares signatures only with `hmac.Equal`.
 - Webhook events are parsed only in `webhook/` (`webhook.Parse`). Its accessors decode `data` into the root models (`monerium.Order`, `monerium.Profile`, `monerium.IBANDetails`) and never copy them, and an unknown event type is never an error: it comes back as an `Event` with raw `Data`.
 - `webhook.Handler` reads the body once through `http.MaxBytesReader` (`MaxBodyBytes`), runs `Verify` before `Parse` on the same bytes, calls the caller's function synchronously with `r.Context()` and never with a `go` statement, answers `subscription.created` with 200 without calling that function, and its error responses carry only the status text.
+- `webhook.Handler`'s optional `DedupStore` (`WithDedupStore`) is consulted only after `Verify` and `Parse` succeed and never for `subscription.created`; `Mark` runs only after the caller's function returns nil, and store errors answer 500. Timestamp tolerance lives only in `Verifier.Verify`, is off unless `WithTolerance` is set, accepts only an all-digit `webhook-timestamp`, and every rejection wraps `ErrInvalidSignature`.
 - Every exported symbol has a doc comment. Examples live in `example_test.go` and, per API area, `example_<area>_test.go` files such as `example_profiles_test.go` (package `monerium_test`), and in `webhook/example_test.go` (package `webhook_test`).
 
 ## Testing

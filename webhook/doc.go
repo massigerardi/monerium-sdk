@@ -14,6 +14,17 @@
 //
 //	mux.Handle("/monerium/webhooks", webhook.Handler(verifier, handle))
 //
+// Replay protection has two parts, both off by default. With
+// [WithDedupStore], Handler acknowledges a webhook-id the [DedupStore] has
+// seen with 200 without calling the function, and marks an ID only after the
+// function returns nil. With [WithTolerance], [Verifier.Verify] (and so
+// Handler) rejects a webhook-timestamp that is not a plain integer or lies
+// outside the window. Replay protection needs both, because dedup works only
+// while the store keeps the ID. Tolerance is off by default because it is
+// unconfirmed whether Monerium's retries carry a fresh timestamp or the
+// original one, and a window shorter than the retry schedule would reject
+// retries.
+//
 // To handle requests yourself, call [Verifier.Verify] for each delivery with
 // the request headers and the raw request body bytes, before any JSON
 // decoding, and read the body with a bounded reader:
@@ -38,8 +49,8 @@
 //
 // Once Verify succeeds, call [Parse] with the same header and raw body to get
 // an [Event]: Verify must run before Parse, on the same bytes. Its ID is the
-// webhook-id header, which Monerium reuses when it retries a delivery, so use
-// it to dedup deliveries. Switch on [Event.Type] and decode the payload with
+// webhook-id header, which Monerium reuses when it retries a delivery, so it
+// is the key to dedup on, as [WithDedupStore] does in Handler. Switch on [Event.Type] and decode the payload with
 // [Event.Order], [Event.Profile] or [Event.IBAN], which return the monerium
 // package's models:
 //
