@@ -31,10 +31,16 @@
 // requests go through the client's *http.Client, so its Timeout bounds them,
 // but not through the per-call context, because the cached token outlives
 // any single call. A failed token request returns an [*APIError] for the
-// /auth/token response. Once credentials are set, redirects to another
-// scheme or host are refused, so neither the token nor the credentials leave
-// the environment's host. A client caches its token, so create one Client
-// and reuse it rather than creating one per request.
+// /auth/token response. Once credentials or a custom token source are set,
+// redirects to another scheme or host are refused, so neither the token nor
+// the credentials leave the environment's host. A client caches its token,
+// so create one Client and reuse it rather than creating one per request.
+//
+// To use tokens you obtain elsewhere instead of the built-in flows, pass your
+// own [oauth2.TokenSource] with [WithTokenSource]. The client reuses each
+// token until it expires and sends it as a bearer token on every request;
+// redirects to another host are refused. WithTokenSource cannot be combined
+// with [WithCredentials].
 //
 // To let a user authorize your app with Monerium's authorization-code flow,
 // also set RedirectURL in [Credentials] to the redirect URI registered with
