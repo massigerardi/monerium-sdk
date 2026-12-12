@@ -76,6 +76,37 @@ func TestSecretCredentialsLogging(t *testing.T) {
 	}
 }
 
+func TestSecretShareProfileKYCRequestFormatting(t *testing.T) {
+	req := ShareProfileKYCRequest{Kind: ProfileKindCorporate, Token: "sumsub-tok-secret"}
+	formatted := map[string]string{
+		"%v":         fmt.Sprintf("%v", req),
+		"%+v":        fmt.Sprintf("%+v", req),
+		"%#v":        fmt.Sprintf("%#v", req),
+		"%s":         fmt.Sprintf("%s", req), //nolint:staticcheck // the %s verb itself is under test
+		"%q":         fmt.Sprintf("%q", req),
+		"pointer %v": fmt.Sprintf("%v", &req),
+		"pointer +v": fmt.Sprintf("%+v", &req),
+		"pointer #v": fmt.Sprintf("%#v", &req),
+		"Sprint":     fmt.Sprint(req),
+	}
+	for name, text := range formatted {
+		assertRedacted(t, name, text, "corporate", "sumsub-tok-secret")
+	}
+}
+
+func TestSecretShareProfileKYCRequestLogging(t *testing.T) {
+	req := ShareProfileKYCRequest{Kind: ProfileKindCorporate, Token: "sumsub-tok-secret"}
+	handlers := map[string]func(*bytes.Buffer) slog.Handler{
+		"text": func(b *bytes.Buffer) slog.Handler { return slog.NewTextHandler(b, nil) },
+		"json": func(b *bytes.Buffer) slog.Handler { return slog.NewJSONHandler(b, nil) },
+	}
+	for name, newHandler := range handlers {
+		var buf bytes.Buffer
+		slog.New(newHandler(&buf)).Info("share", slog.Any("request", req))
+		assertRedacted(t, name+" log", buf.String(), "corporate", "sumsub-tok-secret")
+	}
+}
+
 // doEchoedSecretError calls GET /orders on a partner client using
 // echoedSecret whose token endpoint answers with tokenHandler. It returns
 // the client and the error. The token handler gets the unread request body.

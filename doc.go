@@ -88,6 +88,18 @@
 // asynchronously. A profile that is already closed, or has pending orders,
 // returns an [*APIError] with status 409.
 //
+// Whitelabel partners onboard a profile in up to four calls. The preferred
+// path is [Client.ShareProfileKYC], which shares a Sumsub applicant token so
+// Monerium fills the profile's details and verifications from Sumsub.
+// [Client.UpdateProfileForm] submits the onboarding form every profile needs,
+// with typed codes such as [OccupationEmployed]. [Client.UpdateProfileDetails]
+// is for the KYC-reliance model only and sends the details as raw JSON in an
+// [UpdateProfileDetailsRequest]. [Client.UpdateProfileVerifications] submits
+// the documents of the verifications, such as source of funds. Monerium
+// accepts all four asynchronously (202 Accepted) and reports progress through
+// the profile.updated webhook; read the current verifications with
+// [Client.GetProfile].
+//
 // [Client.UploadFile] uploads an onboarding document, a PDF or JPEG of at
 // most 5 MB with a file name of at most 100 characters, from an [io.Reader].
 // Monerium enforces these limits. The returned [File]'s ID is what
@@ -126,10 +138,12 @@
 // Money amounts are [Amount] values: the exact decimal strings Monerium
 // sends, never floats. Validate one with [ParseAmount], and do exact
 // arithmetic with [Amount.Rat] and [AmountFromRat]. Chains, currencies,
-// profile kinds, verification kinds, profile reason codes, auth methods and
-// profile, section, verification, order and IBAN states are open string
-// types such as [Chain] and [OrderState], so values Monerium adds later
-// decode without error; keep a default branch when you switch on them.
+// profile kinds, verification kinds, profile reason codes, auth methods,
+// onboarding form codes such as [Occupation] and [Activity], document kinds
+// and sides, and profile, section, verification, order and IBAN states are
+// open string types such as [Chain] and [OrderState], so values Monerium
+// adds later decode without error; keep a default branch when you switch on
+// them.
 //
 // [ChainFromID] maps an EVM chain ID to a [Chain], and
 // [Chain.ProductionEquivalent] and [Chain.SandboxEquivalent] map between
