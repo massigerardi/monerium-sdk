@@ -34,7 +34,7 @@ func TestRedeemOrderMessage(t *testing.T) {
 			"Send EUR 1.23 to EE127310138155512606682602 at 2024-07-12T12:02:49Z",
 		},
 		{
-			"spec short IBAN example",
+			"short IBAN form, checksum-valid IBAN",
 			RedeemOrder{Currency: CurrencyEUR, Amount: "1.23", IBAN: shortableIBAN, ShortIBAN: true, At: redeemAt},
 			"Send EUR 1.23 to GB82...5432 at 2024-07-12T12:02:49Z",
 		},

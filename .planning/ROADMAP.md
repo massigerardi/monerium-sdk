@@ -52,7 +52,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Depends on:** Phase 1
 **Requirements:** ORDR-01, ORDR-02, ORDR-03, ORDR-04, ORDR-05, ORDR-06
 **Success Criteria** (what must be TRUE):
-  1. One redeem-order value object yields both the signature message and the request body; golden tests reproduce the spec's example messages byte for byte (uppercase currency, normalized IBAN, injected UTC time).
+  1. One redeem-order value object yields both the signature message and the request body; golden tests reproduce the spec's example message formats byte for byte (uppercase currency, normalized IBAN, injected UTC time); the short-IBAN form is tested with a checksum-valid IBAN, since the spec's short example uses one that fails its checksum and the short form requires `Valid()`.
   2. A cross-chain order produces `Send <CUR> <amount> to <address> on <chain> at <time>` and its request body from one value object in the same way.
   3. Placing an order tells a placed order (200) from accepted-but-pending (202, no body) and always returns the client-generated UUID, so a developer can GET by id instead of re-posting; POSTs are never retried.
   4. A developer can list orders with typed filters, get an order by id, and list its payments.
@@ -78,7 +78,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Depends on:** Phase 2, Phase 3, Phase 4
 **Requirements:** QUAL-02, QUAL-03, QUAL-04, HELP-03
 **Success Criteria** (what must be TRUE):
-  1. With sandbox credentials set, the opt-in integration suite authenticates, links an address, requests an IBAN, places a signed redeem order that Monerium accepts, and receives a webhook; without credentials it skips; the root `go.mod` still lists only `golang.org/x/oauth2`.
+  1. With sandbox credentials set, the opt-in integration suite authenticates, links an address, requests an IBAN, places a signed redeem order that Monerium accepts (its reply echoes the client order id, `GetOrder(id)` finds it, and a second POST with the same id creates no second order), and receives a webhook; without credentials it skips; the root `go.mod` still lists only `golang.org/x/oauth2`.
   2. A developer can start a `moneriumtest` fake server, point `NewClient` at it, and test their own code against Monerium-shaped responses.
   3. A developer can run the `examples/` programs for the main flows (link address, redeem order, webhook receiver), and the godoc `Example` functions pass as tests.
   4. README, godoc and CI (Go 1.26/1.27 matrix, golangci-lint, govulncheck) are green, and `v0.1.0` is tagged only after the sandbox suite has passed.
