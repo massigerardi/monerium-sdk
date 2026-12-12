@@ -2,6 +2,7 @@ package monerium_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -104,4 +105,49 @@ func ExampleClient_PlaceOrder() {
 		return
 	}
 	fmt.Println("order", result.Order.ID, "is", result.Order.State)
+}
+
+func ExampleClient_ListOrders() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	orders, err := client.ListOrders(context.Background(), &monerium.ListOrdersOptions{
+		Address: "0x-your-linked-wallet-address",
+		State:   monerium.OrderStateProcessed,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, order := range orders {
+		fmt.Println(order.ID, order.Kind, order.Amount, order.State)
+	}
+}
+
+func ExampleClient_GetOrder() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Look an order up by the ID PlaceOrder returned, for example after
+	// PlaceOrder failed, before placing it again.
+	order, err := client.GetOrder(context.Background(), "1f9b8a2e-3c4d-4e5f-8a6b-7c8d9e0f1a2b")
+	if errors.Is(err, monerium.ErrNotFound) {
+		fmt.Println("no order with this ID")
+		return
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("order", order.ID, "is", order.State)
 }
