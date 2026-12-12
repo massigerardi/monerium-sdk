@@ -1,39 +1,39 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.1.0
-current_phase: 2
-current_phase_name: Profiles, Addresses & IBANs
+current_phase: 3
+current_phase_name: Orders & Signature Messages
 status: planning
-stopped_at: Phase 1 complete, ready to plan Phase 2
-last_updated: "2026-12-12T10:44:13.806Z"
+stopped_at: Phase 2 complete, ready to plan Phase 3
+last_updated: "2026-12-12T15:10:24.765Z"
 last_activity: 2026-12-12
-last_activity_desc: Phase 1 complete, transitioned to Phase 2
-state_head: c6617b3191341561ce60f3570b3969da6c1b2e70
+last_activity_desc: Phase 2 complete, transitioned to Phase 3
+state_head: 36b79a7333f47d0c6eeb6843bcd84faf9bc4eedb
 progress:
   total_phases: 5
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 0
   completed_plans: 0
-  percent: 20
+  percent: 40
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-11)
+See: .planning/PROJECT.md (updated 2026-12-12)
 
 **Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
-**Current focus:** Phase 1 complete and verified (UAT 6/6, VERIFICATION passed, SECURITY threats_open 0); next are Phases 2 and 3 (parallel) via `/factory from-gsd 2` and `/factory from-gsd 3`. Open Phase 1 review findings (WR-01..04, WR-06, WR-07, IN-01..06) and non-blocking threats T-01-31..38 are tracked in the phase's 01-REVIEW-DISPOSITION.md and 01-SECURITY.md
+**Current focus:** Phase 3 (Orders & Signature Messages), built via `/factory` (ORDR-01 and ORDR-02 claimed; ORDR-01 merged). Phases 1 and 2 are complete and verified. Open Phase 2 review findings (WR-01..03, IN-01..05) and non-blocking threats T-02-02/05/07/08/14..17/19 are tracked in 02-REVIEW-DISPOSITION.md and 02-SECURITY.md
 
 ## Current Position
 
-Phase: 2 of 5 (Profiles, Addresses & IBANs)
+Phase: 3 of 5 (Orders & Signature Messages)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-12 — Phase 1 complete, transitioned to Phase 2
+Last activity: 2026-12-12 — Phase 2 complete, transitioned to Phase 3
 
-Progress: [██░░░░░░░░] 20% (1 of 5 phases)
+Progress: [████░░░░░░] 40% (2 of 5 phases)
 
 ## Performance Metrics
 
@@ -47,6 +47,7 @@ Progress: [██░░░░░░░░] 20% (1 of 5 phases)
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1 | 0 | - | - |
+| 2 | 0 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -71,7 +72,9 @@ Recent decisions affecting current work:
 - [Phase 1 / AUTH-05]: `WithTokenSource` and `WithCredentials` are mutually exclusive; allowing both later is non-breaking. (job 011, approved by user)
 - [Phase 1 / AUTH-06]: Endpoint methods live directly on `*Client` (`AuthContext`), not on per-resource services. Phase 2 should confirm or change this pattern before adding endpoints.
 - [Phase 1 / HELP-01]: Chain pairing returns `(Chain, bool)`; a chain already on the requested side returns itself. `ChainFromID` takes `int64`. (job 013)
-- [Phase 1 / HELP-02]: `IBAN.Valid()` accepts only normalized values; callers use `NormalizeIBAN(s).Valid()`. The name `IBAN` is the string type (D-15), so the Phase 2 IBAN resource model needs another name (e.g. `IBANObject`). (job 014)
+- [Phase 1 / HELP-02]: `IBAN.Valid()` accepts only normalized values; callers use `NormalizeIBAN(s).Valid()`. The name `IBAN` is the string type (D-15); the Phase 2 resource model is `IBANDetails`. (job 014)
+- [Phase 2]: Endpoint methods stay directly on `*Client` (confirms AUTH-06). One `Profile` type with a typed `Kind`; no list-verifications call (read `GetProfile(...).Verifications`). Both accepted in UAT.
+- [Phase 2 / IBAN-01, ADDR-01]: `RequestIBAN` and `LinkAddress` report 201/202/304 as typed outcomes, one request each; the link message is the constant `LinkAddressMessage`, never caller-supplied.
 
 ### Pending Todos
 
@@ -79,7 +82,8 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 2+ / all endpoint jobs]: `newRequest` rejects paths without a leading `/` (job 006). Every id put into a path must still be escaped with `url.PathEscape`. (factory review, job 003)
+- [Phase 3+ / all endpoint jobs]: Every id put into a path must be escaped with `url.PathEscape` (done for all Phase 2 methods), and ids of `.`/`..` must be rejected too (not done yet, see next item).
+- [Phase 2 follow-up / before v0.1.0]: Hardening job for 02-REVIEW WR-01 (reject `.`/`..` ids via one shared path helper; ~10 call sites), WR-03 (`json:"-"` on the Sumsub token, and on Phase 1's `Credentials.ClientSecret`/`AuthCodeRequest.Verifier`), WR-02 (`FileMeta` dates accept date-only). Also: cap `UploadFile` reads (IN-03), validate `ShareProfileKYC` `Kind` (IN-02), reject negative token decimals (IN-04). (02-REVIEW.md, 02-SECURITY.md)
 - [Phase 1 follow-up / AUTH-04]: `userTokenSource` holds its lock across the refresh and the caller's `RefreshFunc`, with no deadline; a hung callback blocks every call on that user client. Document in the `ForUser`/`RefreshFunc` godoc that callers must bound the callback with their own deadline, and must not put tokens in the callback's error text (passed through verbatim). (factory security review, job 010)
 - [Phase 1 follow-up / CORE-04 bug]: `unwrapURLError` (`request.go`) strips the outer layers of any error wrapping a `*url.Error`. A `RefreshFunc` or custom `TokenSource` error that wraps a `*url.Error` loses its wrapper and the caller's own error, so `errors.Is` on it fails. Only unwrap `*url.Error` values produced by the SDK's own transport. (factory security review, job 010)
 - [Phase 3 / signature messages]: `NormalizeIBAN` does not strip zero-width characters, so `Short()` can return a clean-looking value from bad input. Message builders must require `Valid()` on the full IBAN before using `Short()`. Callers should show users the normalized IBAN, since uppercasing can map some non-ASCII letters to ASCII. (factory security review, job 014)
@@ -101,6 +105,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T18:00:00.000Z
-Stopped at: Phase 1 complete, ready to plan Phase 2
+Last session: 2026-12-12T15:10:24Z
+Stopped at: Phase 2 complete, ready to plan Phase 3
 Resume file: None

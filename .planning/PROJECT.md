@@ -17,6 +17,9 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 - ✓ OAuth2 authorization code + PKCE: authorize URL, code exchange, per-user clients that auto-refresh and report refreshed tokens for the caller to persist — Phase 1
 - ✓ Pluggable token source so callers can supply tokens obtained elsewhere — Phase 1
 - ✓ Typed API errors (status, code, message, validation details) that callers can inspect with `errors.As` — Phase 1
+- ✓ Profiles: list, get, create, close, onboarding (KYC share, details, form, verifications), file upload and country list — Phase 2
+- ✓ Addresses: link with Monerium's fixed ownership message, list and get; balances, tokens and pending signatures — Phase 2
+- ✓ IBANs: request (created / pending / not modified), list, get and move — Phase 2
 
 ### Active
 
@@ -72,6 +75,9 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 | Allow `golang.org/x/oauth2` | Proven token caching and refresh instead of a hand-rolled version | — Pending |
 | Webhooks: CRUD, verification and typed events | Receiving webhooks safely is where integrations most often go wrong | — Pending |
 | Public OSS module | Fills the gap left by the lack of an official Go SDK | — Pending |
+| Endpoint methods directly on `*Client`, no per-resource services | One pattern from AUTH-06 through all of Phase 2; simple surface for callers | ✓ Good (Phase 2) |
+| One `Profile` type with a typed `Kind`, not separate personal/corporate types | The spec's two variants have identical fields; separate Go types would be copies | ✓ Good (accepted in Phase 2 UAT) |
+| No list-verifications call; callers read `GetProfile(...).Verifications` | Monerium exposes only a PATCH that submits verifications | ✓ Good (accepted in Phase 2 UAT) |
 
 ## Evolution
 
@@ -91,4 +97,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-12 after Phase 1*
+*Last updated: 2026-12-12 after Phase 2*
