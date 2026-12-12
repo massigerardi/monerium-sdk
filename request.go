@@ -25,9 +25,17 @@ const (
 // other status returns an *APIError. path is an escaped API path starting
 // with "/". The request is sent exactly once; the core never retries.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body, out any) error {
+	_, err := c.doStatus(ctx, method, path, query, body, out)
+	return err
+}
+
+// doStatus is do that also returns the 2xx status code of the response, for
+// endpoints whose 2xx statuses mean different outcomes. On error the status
+// is 0.
+func (c *Client) doStatus(ctx context.Context, method, path string, query url.Values, body, out any) (int, error) {
 	req, err := c.newRequest(ctx, method, path, query, body)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	return c.receive(req, out)
 }
@@ -40,28 +48,30 @@ func (c *Client) doEncoded(ctx context.Context, method, path, contentType string
 		return err
 	}
 	req.Header.Set("Content-Type", contentType)
-	return c.receive(req, out)
+	_, err = c.receive(req, out)
+	return err
 }
 
-// receive sends req once and decodes a 2xx JSON response into out, unless
-// out is nil. Any other status returns an *APIError.
-func (c *Client) receive(req *http.Request, out any) error {
+// receive sends req once, decodes a 2xx JSON response into out, unless out
+// is nil, and returns the 2xx status code. Any other status returns an
+// *APIError. On error the status is 0.
+func (c *Client) receive(req *http.Request, out any) (int, error) {
 	resp, err := c.send(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer drainAndClose(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return newAPIError(req, resp)
+		return 0, newAPIError(req, resp)
 	}
 	if out == nil {
-		return nil
+		return resp.StatusCode, nil
 	}
 	err = json.NewDecoder(resp.Body).Decode(out)
 	if err != nil && !errors.Is(err, io.EOF) {
-		return fmt.Errorf("monerium: %s %s: decode response: %w", req.Method, req.URL.Path, err)
+		return 0, fmt.Errorf("monerium: %s %s: decode response: %w", req.Method, req.URL.Path, err)
 	}
-	return nil
+	return resp.StatusCode, nil
 }
 
 // newRequest builds a request for path under the base URL, bound to ctx.
