@@ -111,4 +111,10 @@
 // profile kinds, auth methods and profile, order and IBAN states are open
 // string types such as [Chain] and [OrderState], so values Monerium adds
 // later decode without error; keep a default branch when you switch on them.
+//
+// [ChainFromID] maps an EVM chain ID to a [Chain], and
+// [Chain.ProductionEquivalent] and [Chain.SandboxEquivalent] map between
+// sandbox and production chains. They are only applied when you call them:
+// the SDK sends a chain exactly as given and never rewrites it, so a sandbox
+// client needs testnet chains such as [ChainSepolia].
 package monerium
