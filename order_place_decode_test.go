@@ -3,6 +3,7 @@ package monerium
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -56,6 +57,46 @@ func TestPlaceOrderUndecodableBody(t *testing.T) {
 	}
 }
 
+// startEchoOrderServer starts an order server that answers every request
+// with 200 and placedOrderBody carrying the id that request sent.
+func startEchoOrderServer(t *testing.T) (*Client, func() []string) {
+	t.Helper()
+	return startOrderServerFunc(t, func(id string) (int, string) {
+		return http.StatusOK, strings.Replace(placedOrderBody, placeOrderID, id, 1)
+	})
+}
+
+func TestPlaceOrderBodyWithoutSentID(t *testing.T) {
+	const otherID = "0e8d7c6b-5a4f-4e3d-9c2b-1a0f9e8d7c6b"
+	tests := []struct {
+		name       string
+		body       string
+		sentID     string
+		responseID string
+	}{
+		{"200 empty body", "", placeOrderID, ""},
+		{"200 null", "null", placeOrderID, ""},
+		{"200 empty object", "{}", placeOrderID, ""},
+		{"200 other id", placedOrderBody, otherID, placeOrderID},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, sent := startOrderServer(t, http.StatusOK, tt.body)
+			req := testRedeemOrder().Request("0xsig")
+			req.ID = tt.sentID
+			got, err := client.PlaceOrder(t.Context(), req)
+			if ids := sent(); len(ids) != 1 {
+				t.Fatalf("requests = %d, want 1", len(ids))
+			}
+			assertAcceptedUndecoded(t, got, err, tt.sentID)
+			want := fmt.Sprintf("order id %q does not match the sent id %q", tt.responseID, tt.sentID)
+			if got.DecodeError == nil || !strings.HasSuffix(got.DecodeError.Error(), want) {
+				t.Errorf("DecodeError = %v, want one ending with %q", got.DecodeError, want)
+			}
+		})
+	}
+}
+
 func TestPlaceOrderDeadlineWhileReadingBody(t *testing.T) {
 	client, reached := startBlockingServer(t, func(w http.ResponseWriter) {
 		w.WriteHeader(http.StatusOK)
@@ -81,7 +122,9 @@ func TestPlaceOrderLenientMetaTimestamps(t *testing.T) {
 	body := `{"id":"` + placeOrderID + `","state":"placed",` +
 		`"meta":{"placedAt":"2024-07-12","processedAt":"not-a-date"}}`
 	client, _ := startCaptureClient(t, http.StatusOK, body)
-	got, err := client.PlaceOrder(t.Context(), testRedeemOrder().Request("0xsig"))
+	req := testRedeemOrder().Request("0xsig")
+	req.ID = placeOrderID
+	got, err := client.PlaceOrder(t.Context(), req)
 	if err != nil || got.DecodeError != nil {
 		t.Fatalf("PlaceOrder error, DecodeError = %v, %v, want nil, nil", err, got.DecodeError)
 	}

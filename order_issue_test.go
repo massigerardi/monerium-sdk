@@ -93,10 +93,10 @@ func TestIssueOrderRequest(t *testing.T) {
 func TestPlaceOrderIssueRequestShape(t *testing.T) {
 	client, captured := startCaptureClient(t, http.StatusOK, issuedOrderBody)
 	req := testIssueOrder().Request()
-	req.ID = placeOrderID
+	req.ID = listedOrderID
 	got, err := client.PlaceOrder(t.Context(), req)
-	if err != nil {
-		t.Fatalf("PlaceOrder error = %v", err)
+	if err != nil || got.DecodeError != nil {
+		t.Fatalf("PlaceOrder error, DecodeError = %v, %v, want nil, nil", err, got.DecodeError)
 	}
 
 	assertRequest(t, <-captured, wantRequest{
@@ -104,7 +104,7 @@ func TestPlaceOrderIssueRequestShape(t *testing.T) {
 		path:          "/orders",
 		authorization: "Bearer " + captureToken,
 		contentType:   "application/json",
-		body:          `{"id":"` + placeOrderID + `",` + issueOrderBody[1:],
+		body:          `{"id":"` + listedOrderID + `",` + issueOrderBody[1:],
 	})
 	if got.Order == nil || got.Order.Kind != OrderKindIssue {
 		t.Errorf("result Order = %+v, want an issue order", got.Order)
