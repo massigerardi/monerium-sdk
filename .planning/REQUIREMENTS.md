@@ -37,7 +37,7 @@
 - [x] **ADDR-01**: Developer can link a wallet address using the SDK-provided `LinkAddressMessage` and a signature the caller provides. The result distinguishes linked (201) from pending (202).
 - [x] **ADDR-02**: Developer can list linked addresses and get a single address.
 - [x] **ADDR-03**: Developer can get balances for an address on a chain, optionally filtered by one or more currencies.
-- [ ] **ADDR-04**: Developer can list supported tokens (currency, chain, contract address, decimals).
+- [x] **ADDR-04**: Developer can list supported tokens (currency, chain, contract address, decimals).
 - [x] **ADDR-05**: Developer can list pending signatures (multisig), including the total count.
 - [x] **IBAN-01**: Developer can request an IBAN for an address and chain. The result distinguishes created, pending (202) and not modified (304).
 - [ ] **IBAN-02**: Developer can list IBANs and get a single IBAN.
@@ -121,7 +121,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ADDR-01 | Phase 2 | Complete |
 | ADDR-02 | Phase 2 | Complete |
 | ADDR-03 | Phase 2 | Complete |
-| ADDR-04 | Phase 2 | Pending |
+| ADDR-04 | Phase 2 | Complete |
 | ADDR-05 | Phase 2 | Complete |
 | IBAN-01 | Phase 2 | Complete |
 | IBAN-02 | Phase 2 | Pending |
