@@ -169,6 +169,18 @@ func ExampleClient_AuthContext() {
 	}
 }
 
+func ExampleChainFromID() {
+	chain, ok := monerium.ChainFromID(100)
+	fmt.Println(chain, ok)
+	// Output: gnosis true
+}
+
+func ExampleChain_SandboxEquivalent() {
+	chain, ok := monerium.ChainEthereum.SandboxEquivalent()
+	fmt.Println(chain, ok)
+	// Output: sepolia true
+}
+
 func ExampleAPIError() {
 	err := fmt.Errorf("create order: %w", &monerium.APIError{
 		StatusCode: http.StatusBadRequest,

@@ -42,4 +42,5 @@ golangci-lint run ./...
 - Types that hold a secret implement `String`, `GoString` and `LogValue` that redact it as `[REDACTED]` (see `Credentials` in `redact.go`; update them when adding fields). Token-endpoint errors are sanitized in `redact.go` before they become `*APIError`.
 - Non-2xx responses become `*APIError` through `newAPIError` in `errors.go`; code that calls `send` directly must use it too. Only HTTP responses produce `*APIError`; transport and context failures stay wrapped errors.
 - Money fields use `Amount` (never `float32`/`float64`, `json.Number` or `strconv.ParseFloat`). Every API enum is an open `type X string` with doc-commented constants: no `iota`, no custom unmarshal that rejects unknown values, and no `DisallowUnknownFields`.
+- Chains are sent exactly as the caller gives them; SDK code never calls the chain helpers (`ChainFromID`, `ProductionEquivalent`, `SandboxEquivalent`).
 - Every exported symbol has a doc comment. Examples live in `example_test.go` (package `monerium_test`).
