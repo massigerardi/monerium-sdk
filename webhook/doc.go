@@ -23,4 +23,23 @@
 // carry several space-separated "v1,<signature>" entries, for example while a
 // secret is rotated; a delivery is authentic when any one of them matches.
 // Signatures are compared in constant time.
+//
+// Once Verify succeeds, call [Parse] with the same header and raw body to get
+// an [Event]. Its ID is the webhook-id header, which Monerium reuses when it
+// retries a delivery, so use it to dedup deliveries. Switch on [Event.Type]
+// and decode the payload with [Event.Order], [Event.Profile] or [Event.IBAN],
+// which return the monerium package's models:
+//
+//	event, err := webhook.Parse(r.Header, body)
+//	...
+//	switch event.Type {
+//	case monerium.WebhookEventOrderCreated, monerium.WebhookEventOrderUpdated:
+//		order, err := event.Order()
+//		...
+//	default:
+//		// Read event.Data directly, or ignore the event.
+//	}
+//
+// An event type the SDK does not know is not an error: Parse returns it as an
+// Event with that Type and the raw [Event.Data], so keep a default branch.
 package webhook
