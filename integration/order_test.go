@@ -54,8 +54,11 @@ func TestRedeemOrder(t *testing.T) {
 	if result.DecodeError != nil {
 		t.Fatalf("PlaceOrder (id %s) DecodeError: %v", result.ID, result.DecodeError)
 	}
-	if result.Order == nil || result.Order.ID != result.ID {
-		t.Fatalf("PlaceOrder order = %+v, want ID %s", result.Order, result.ID)
+	if result.Order == nil {
+		t.Fatalf("PlaceOrder (id %s) returned no order", result.ID)
+	}
+	if result.Order.ID != result.ID {
+		t.Fatalf("PlaceOrder order ID = %s, want %s", result.Order.ID, result.ID)
 	}
 
 	order, err := client.GetOrder(t.Context(), result.ID)
