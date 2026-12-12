@@ -36,3 +36,23 @@ func ExampleClient_LinkAddress() {
 	}
 	fmt.Println("address linked")
 }
+
+func ExampleClient_GetBalances() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	balances, err := client.GetBalances(context.Background(), monerium.ChainSepolia,
+		"0x-your-wallet-address", monerium.CurrencyEUR, monerium.CurrencyUSD)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, balance := range balances.Balances {
+		fmt.Println(balance.Currency, balance.Amount)
+	}
+}
