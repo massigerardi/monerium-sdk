@@ -58,3 +58,22 @@ func ExampleClient_ListIBANs() {
 		fmt.Println(iban.IBAN, iban.Address, iban.Chain, iban.State)
 	}
 }
+
+func ExampleClient_MoveIBAN() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	err = client.MoveIBAN(context.Background(), "EE12 7310 1381 5551 2606 6826 02", monerium.MoveIBANRequest{
+		Address: "0x-your-other-linked-wallet-address",
+		Chain:   monerium.ChainSepolia,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+}
