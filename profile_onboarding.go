@@ -79,7 +79,8 @@ type VerificationUpdate struct {
 type VerificationDocument struct {
 	// Kind is what the document is. An empty Kind is not sent.
 	Kind DocumentKind `json:"kind,omitempty"`
-	// FileID is the ID returned by the file upload (POST /files).
+	// FileID is the ID returned by the file upload (POST /files,
+	// [Client.UploadFile]).
 	FileID string `json:"fileId"`
 	// Side is the side of the document the file shows. An empty Side is not
 	// sent.
