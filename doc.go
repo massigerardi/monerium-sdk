@@ -71,6 +71,10 @@
 // authorize your app again. Create one user client per user and reuse it, so
 // concurrent calls share one refresh.
 //
+// [Client.AuthContext] returns who the client is authenticated as, a partner
+// or a user, its default profile and the profiles it can access. It works
+// for every kind of client and is a cheap check that credentials work.
+//
 // Every request the client sends carries this header, which selects version 2
 // of the API:
 //
@@ -103,8 +107,8 @@
 //
 // Money amounts are [Amount] values: the exact decimal strings Monerium
 // sends, never floats. Validate one with [ParseAmount], and do exact
-// arithmetic with [Amount.Rat] and [AmountFromRat]. Chains, currencies and
-// profile, order and IBAN states are open string types such as [Chain] and
-// [OrderState], so values Monerium adds later decode without error; keep a
-// default branch when you switch on them.
+// arithmetic with [Amount.Rat] and [AmountFromRat]. Chains, currencies,
+// profile kinds, auth methods and profile, order and IBAN states are open
+// string types such as [Chain] and [OrderState], so values Monerium adds
+// later decode without error; keep a default branch when you switch on them.
 package monerium

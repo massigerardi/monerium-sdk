@@ -148,6 +148,27 @@ func ExampleClient_ForUser() {
 	// Output: true
 }
 
+func ExampleClient_AuthContext() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	authContext, err := client.AuthContext(context.Background())
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("subject:", authContext.Auth.Subject)
+	fmt.Println("default profile:", authContext.DefaultProfile)
+	for _, profile := range authContext.Profiles {
+		fmt.Println(profile.ID, profile.Kind, profile.State)
+	}
+}
+
 func ExampleAPIError() {
 	err := fmt.Errorf("create order: %w", &monerium.APIError{
 		StatusCode: http.StatusBadRequest,
