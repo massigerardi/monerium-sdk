@@ -118,6 +118,46 @@ func TestUploadFileDecodesResponse(t *testing.T) {
 	}
 }
 
+func TestUploadFileDateOnlyMeta(t *testing.T) {
+	body := `{"id":"abc","meta":{"createdAt":"2024-07-15","updatedAt":"2024-07-16"}}`
+	client, _ := startCaptureClient(t, http.StatusOK, body)
+	got, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent))
+	if err != nil {
+		t.Fatalf("UploadFile error = %v", err)
+	}
+	if got.ID != "abc" {
+		t.Errorf("ID = %q, want %q", got.ID, "abc")
+	}
+	if want := time.Date(2024, 7, 15, 0, 0, 0, 0, time.UTC); got.Meta.CreatedAt != want {
+		t.Errorf("CreatedAt = %v, want %v", got.Meta.CreatedAt, want)
+	}
+	if want := time.Date(2024, 7, 16, 0, 0, 0, 0, time.UTC); got.Meta.UpdatedAt != want {
+		t.Errorf("UpdatedAt = %v, want %v", got.Meta.UpdatedAt, want)
+	}
+}
+
+func TestUploadFileUnparseableMetaDate(t *testing.T) {
+	body := `{"id":"abc","meta":{"uploadedBy":"u1","createdAt":"not-a-date","updatedAt":null}}`
+	client, _ := startCaptureClient(t, http.StatusOK, body)
+	got, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent))
+	if err != nil {
+		t.Fatalf("UploadFile error = %v", err)
+	}
+	want := &File{ID: "abc", Meta: FileMeta{UploadedBy: "u1"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("File = %+v, want %+v", got, want)
+	}
+}
+
+func TestUploadFileMetaNotObject(t *testing.T) {
+	client, _ := startCaptureClient(t, http.StatusOK, `{"id":"abc","meta":"2024-07-15"}`)
+	got, err := client.UploadFile(t.Context(), uploadName, bytes.NewReader(uploadContent))
+	assertNilFile(t, got)
+	if prefix := "monerium: POST /files: decode response: "; err == nil || !strings.HasPrefix(err.Error(), prefix) {
+		t.Errorf("error = %v, want one starting with %q", err, prefix)
+	}
+}
+
 func TestUploadFileAPIError(t *testing.T) {
 	t.Run("APIError", func(t *testing.T) {
 		body := `{"code":403,"status":"Forbidden","message":"Not allowed"}`

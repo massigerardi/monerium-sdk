@@ -3,6 +3,7 @@ package monerium
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -35,10 +36,50 @@ type File struct {
 type FileMeta struct {
 	// UploadedBy is the ID of the user who uploaded the file.
 	UploadedBy string `json:"uploadedBy"`
-	// CreatedAt is when the file was uploaded.
+	// CreatedAt is when the file was uploaded. It decodes from an RFC 3339
+	// timestamp or a date-only value such as "2024-07-15" (midnight UTC); a
+	// missing, null, empty or unparseable value gives the zero time.
 	CreatedAt time.Time `json:"createdAt"`
-	// UpdatedAt is when the file was last updated.
+	// UpdatedAt is when the file was last updated. It decodes like
+	// CreatedAt.
 	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// UnmarshalJSON decodes file metadata, accepting each date as an RFC 3339
+// timestamp or a date-only value. A date that does not parse gives the zero
+// time rather than an error, so a stored file always decodes with its ID.
+// Metadata that is not a JSON object returns an error.
+func (m *FileMeta) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		UploadedBy string          `json:"uploadedBy"`
+		CreatedAt  json.RawMessage `json:"createdAt"`
+		UpdatedAt  json.RawMessage `json:"updatedAt"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*m = FileMeta{
+		UploadedBy: raw.UploadedBy,
+		CreatedAt:  parseFileDate(raw.CreatedAt),
+		UpdatedAt:  parseFileDate(raw.UpdatedAt),
+	}
+	return nil
+}
+
+// parseFileDate returns the time in raw, a JSON string holding an RFC 3339
+// timestamp or a date-only value, which gives midnight UTC. Anything else,
+// including an empty raw or null, gives the zero time.
+func parseFileDate(raw json.RawMessage) time.Time {
+	var text string
+	if err := json.Unmarshal(raw, &text); err != nil {
+		return time.Time{}
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.DateOnly} {
+		if parsed, err := time.Parse(layout, text); err == nil {
+			return parsed
+		}
+	}
+	return time.Time{}
 }
 
 // UploadFile calls POST /files to upload the content read from file under
