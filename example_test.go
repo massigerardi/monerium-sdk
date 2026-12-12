@@ -32,6 +32,20 @@ func ExampleWithHTTPClient() {
 	// Output: true
 }
 
+func ExampleWithCredentials() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(client != nil)
+	// Output: true
+}
+
 func ExampleAPIError() {
 	err := fmt.Errorf("create order: %w", &monerium.APIError{
 		StatusCode: http.StatusBadRequest,
