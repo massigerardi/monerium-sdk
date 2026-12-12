@@ -16,14 +16,16 @@
 //
 // Replay protection has two parts, both off by default. With
 // [WithDedupStore], Handler acknowledges a webhook-id the [DedupStore] has
-// seen with 200 without calling the function, and marks an ID only after the
-// function returns nil. With [WithTolerance], [Verifier.Verify] (and so
-// Handler) rejects a webhook-timestamp that is not a plain integer or lies
-// outside the window. Replay protection needs both, because dedup works only
-// while the store keeps the ID. Tolerance is off by default because it is
-// unconfirmed whether Monerium's retries carry a fresh timestamp or the
-// original one, and a window shorter than the retry schedule would reject
-// retries.
+// seen with 200 without calling the function, marks an ID only after the
+// function returns nil, and answers 401 to a webhook-timestamp that is not a
+// plain integer. The function must still be idempotent: concurrent deliveries
+// of one ID, or a failed Mark, can call it twice. With [WithTolerance],
+// [Verifier.Verify] (and so Handler) rejects a webhook-timestamp that is not
+// a plain integer or lies outside the window. Replay protection needs both,
+// because dedup works only while the store keeps the ID. Tolerance is off by
+// default because it is unconfirmed whether Monerium's retries carry a fresh
+// timestamp or the original one, and a window shorter than the retry
+// schedule would reject retries.
 //
 // To handle requests yourself, call [Verifier.Verify] for each delivery with
 // the request headers and the raw request body bytes, before any JSON

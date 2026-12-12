@@ -116,8 +116,9 @@ func ExampleWithDedupStore() {
 	}
 	store := &memoryStore{ids: map[string]bool{}}
 	handle := func(ctx context.Context, event *webhook.Event) error {
-		// Called once per webhook-id: a redelivery of an ID the store has
-		// marked is acknowledged without calling handle again.
+		// A redelivery of an ID the store has marked is acknowledged without
+		// calling handle again. Keep handle idempotent anyway: concurrent
+		// deliveries of one ID, or a failed Mark, can call it twice.
 		log.Println("event", event.ID, event.Type)
 		return nil
 	}
