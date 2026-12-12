@@ -55,7 +55,7 @@
 ### Webhooks
 
 - [x] **HOOK-01**: Developer can create, list and update webhook subscriptions (state, event types) and generate a webhook secret.
-- [ ] **HOOK-02**: Developer can verify an inbound webhook against the Standard Webhooks scheme. The HMAC-SHA256 covers `id.timestamp.rawBody`, every `v1,` signature is checked, and the comparison is constant-time.
+- [x] **HOOK-02**: Developer can verify an inbound webhook against the Standard Webhooks scheme. The HMAC-SHA256 covers `id.timestamp.rawBody`, every `v1,` signature is checked, and the comparison is constant-time.
 - [ ] **HOOK-03**: Developer can parse a verified webhook into a typed event with accessors (order, profile, IBAN). Unknown event types are kept, not rejected.
 - [ ] **HOOK-04**: Developer can mount an `http.Handler` that limits body size, returns 401/400/200/500 correctly, calls the handler synchronously, and acknowledges `subscription.created` with 200.
 - [ ] **HOOK-05**: Developer can plug in an optional dedup store keyed by `webhook-id`, and enable an optional timestamp tolerance (off by default).
@@ -133,7 +133,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ORDR-05 | Phase 3 | Complete |
 | ORDR-06 | Phase 3 | Pending |
 | HOOK-01 | Phase 4 | Complete |
-| HOOK-02 | Phase 4 | Pending |
+| HOOK-02 | Phase 4 | Complete |
 | HOOK-03 | Phase 4 | Pending |
 | HOOK-04 | Phase 4 | Pending |
 | HOOK-05 | Phase 4 | Pending |
