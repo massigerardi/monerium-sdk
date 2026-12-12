@@ -51,7 +51,7 @@
 // its state parameter with State yourself before using the code; Verifier is
 // needed to exchange it. Linking a wallet during consent is optional: set
 // Address, Chain and Signature in [AuthCodeOptions], where Signature is your
-// signature of Monerium's link-address message. The SDK never signs anything.
+// signature of [LinkAddressMessage]. The SDK never signs anything.
 // AuthCodeURL does no network I/O.
 //
 // After checking state, call [Client.Exchange] with the callback's code and
@@ -108,6 +108,11 @@
 // most 5 MB with a file name of at most 100 characters, from an [io.Reader].
 // Monerium enforces these limits. The returned [File]'s ID is what
 // onboarding verifications and orders reference.
+//
+// [Client.LinkAddress] links a wallet address with your signature of
+// [LinkAddressMessage]; the SDK never signs. Its [LinkAddressResult]'s
+// Pending tells a linked address (201) from one Monerium is still verifying
+// on-chain (202), for example a Safe signing with a signature of "0x".
 //
 // Every request the client sends carries this header, which selects version 2
 // of the API:

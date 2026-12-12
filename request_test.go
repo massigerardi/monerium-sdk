@@ -188,6 +188,21 @@ func TestDoEmptySuccessBody(t *testing.T) {
 	}
 }
 
+func TestDoStatusReportsSuccessStatus(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusCreated, http.StatusAccepted, http.StatusNoContent} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			client := startHeaderServer(t, status, nil, "")
+			got, err := client.doStatus(t.Context(), http.MethodPost, "/x", nil, nil, nil)
+			if err != nil {
+				t.Fatalf("doStatus error = %v, want nil", err)
+			}
+			if got != status {
+				t.Errorf("doStatus status = %d, want %d", got, status)
+			}
+		})
+	}
+}
+
 // assertContextError checks that err matches target and starts with prefix.
 func assertContextError(t *testing.T, err, target error, prefix string) {
 	t.Helper()
