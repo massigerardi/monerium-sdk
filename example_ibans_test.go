@@ -36,3 +36,25 @@ func ExampleClient_RequestIBAN() {
 		fmt.Println("unexpected outcome:", result.Outcome)
 	}
 }
+
+func ExampleClient_ListIBANs() {
+	client, err := monerium.NewClient(monerium.Sandbox,
+		monerium.WithCredentials(monerium.Credentials{
+			ClientID:     "your-client-id",
+			ClientSecret: "your-client-secret",
+		}),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	ibans, err := client.ListIBANs(context.Background(), &monerium.ListIBANsOptions{
+		Profile: "your-profile-id",
+		Chain:   monerium.ChainSepolia,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, iban := range ibans {
+		fmt.Println(iban.IBAN, iban.Address, iban.Chain, iban.State)
+	}
+}
