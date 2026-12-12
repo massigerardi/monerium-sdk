@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -75,8 +76,9 @@ type errorBody struct {
 	Errors  map[string]string `json:"errors"`
 }
 
-// Error returns the method, path, status code, status and message. It never
-// includes Body, Errors, headers or the query string.
+// Error returns the method, path, status code, status and message, with
+// every control character replaced by a space. It never includes Body,
+// Errors, headers or the query string.
 func (e *APIError) Error() string {
 	text := fmt.Sprintf("monerium: %s %s: %d", e.Method, e.Path, e.StatusCode)
 	if status := e.statusText(); status != "" {
@@ -85,7 +87,16 @@ func (e *APIError) Error() string {
 	if e.Message != "" {
 		text += ": " + e.Message
 	}
-	return text
+	return strings.Map(replaceControlCharacter, text)
+}
+
+// replaceControlCharacter returns a space for an ASCII control character
+// and r otherwise.
+func replaceControlCharacter(r rune) rune {
+	if isControlCharacter(r) {
+		return ' '
+	}
+	return r
 }
 
 // Is reports whether target is the sentinel matching e's status code.
