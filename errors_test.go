@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/oauth2"
 )
 
 // startHeaderServer starts a server that answers every request with status,
@@ -215,5 +217,40 @@ func TestDoLeavesOutOnErrorResponse(t *testing.T) {
 	}
 	if out != nil {
 		t.Errorf("out = %v, want nil", out)
+	}
+}
+
+// nilRequestTransport answers every request with an empty-bodied response
+// of status that, unlike one from http.Transport, carries no Request.
+type nilRequestTransport struct {
+	status int
+}
+
+func (rt nilRequestTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: rt.status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(""))}, nil
+}
+
+func TestAPIErrorResponseWithoutRequest(t *testing.T) {
+	httpClient := &http.Client{Transport: nilRequestTransport{status: http.StatusInternalServerError}}
+	client := newServerClient(t, "https://api.example.com", WithHTTPClient(httpClient))
+	apiErr, _ := doAPIError(t, client, http.MethodGet, "/orders", nil)
+	if apiErr.StatusCode != http.StatusInternalServerError || apiErr.Method != http.MethodGet || apiErr.Path != "/orders" {
+		t.Errorf("APIError = %+v, want status 500, GET and /orders", apiErr)
+	}
+}
+
+func TestTokenAPIErrorResponseWithoutRequest(t *testing.T) {
+	retrieveErr := &oauth2.RetrieveError{Response: &http.Response{StatusCode: http.StatusUnauthorized}}
+	_, client := startTokenSourceClient(t, failingTokenSource{err: retrieveErr})
+	apiErr, err := doAPIError(t, client, http.MethodGet, "/orders", nil)
+	if apiErr.StatusCode != http.StatusUnauthorized || apiErr.Method != "" || apiErr.Path != "" {
+		t.Errorf("APIError = %+v, want status 401 with no method and no path", apiErr)
+	}
+	if !errors.Is(err, ErrUnauthorized) {
+		t.Errorf("errors.Is(%v, ErrUnauthorized) = false, want true", err)
+	}
+	var reached *oauth2.RetrieveError
+	if !errors.As(err, &reached) {
+		t.Errorf("error = %v, want one holding an *oauth2.RetrieveError", err)
 	}
 }

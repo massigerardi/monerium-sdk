@@ -34,7 +34,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	defer drainAndClose(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return newAPIError(resp)
+		return newAPIError(req, resp)
 	}
 	if out == nil {
 		return nil

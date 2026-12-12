@@ -59,9 +59,11 @@ type APIError struct {
 	// RetryAfter is the Retry-After response header when it is a
 	// non-negative number of seconds, and 0 otherwise.
 	RetryAfter time.Duration
-	// Method is the request method.
+	// Method is the request method. It is empty when the response carries
+	// no request, such as a token-source error whose response has none.
 	Method string
-	// Path is the request URL path, without the query string.
+	// Path is the request URL path, without the query string. It is empty
+	// when the response carries no request, like Method.
 	Path string
 	// RequestID is the X-Request-Id response header, or "".
 	RequestID string
@@ -143,31 +145,46 @@ func (e *APIError) statusText() string {
 	return http.StatusText(e.StatusCode)
 }
 
-// newAPIError builds the error for a non-2xx response from its status,
-// headers, request and at most maxErrorBodyBytes of its body. It does not
+// newAPIError builds the error for a non-2xx response to req from its
+// status, headers and at most maxErrorBodyBytes of its body. It does not
 // close the body. A failed body read is returned wrapped with the
 // *APIError built from what was read.
-func newAPIError(resp *http.Response) error {
+func newAPIError(req *http.Request, resp *http.Response) error {
 	data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
-	apiErr := newAPIErrorFromBody(resp, data)
+	apiErr := newAPIErrorFromBody(req, resp, data)
 	if readErr != nil {
 		return fmt.Errorf("%w: read body: %w", apiErr, readErr)
 	}
 	return apiErr
 }
 
-// newAPIErrorFromBody builds the error for a non-2xx response from its
-// status, headers, request and data, its already-read body.
-func newAPIErrorFromBody(resp *http.Response, data []byte) *APIError {
+// newAPIErrorFromBody builds the error for a non-2xx response to req from
+// its status, headers and data, its already-read body. A nil req falls back
+// to resp.Request.
+func newAPIErrorFromBody(req *http.Request, resp *http.Response, data []byte) *APIError {
+	if req == nil {
+		req = resp.Request
+	}
 	apiErr := &APIError{
 		StatusCode: resp.StatusCode,
 		RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After")),
-		Method:     resp.Request.Method,
-		Path:       resp.Request.URL.Path,
 		RequestID:  resp.Header.Get("X-Request-Id"),
 	}
+	apiErr.setRequest(req)
 	apiErr.setBody(data)
 	return apiErr
+}
+
+// setRequest fills Method and Path from req, and leaves them empty when req
+// or its URL is nil.
+func (e *APIError) setRequest(req *http.Request) {
+	if req == nil {
+		return
+	}
+	e.Method = req.Method
+	if req.URL != nil {
+		e.Path = req.URL.Path
+	}
 }
 
 // newTokenAPIError returns err when it is an *APIError, such as one a user
@@ -182,7 +199,7 @@ func newTokenAPIError(err error) *APIError {
 	if !errors.As(err, &retrieveErr) || retrieveErr.Response == nil {
 		return nil
 	}
-	apiErr := newAPIErrorFromBody(retrieveErr.Response, retrieveErr.Body)
+	apiErr := newAPIErrorFromBody(nil, retrieveErr.Response, retrieveErr.Body)
 	apiErr.cause = retrieveErr
 	return apiErr
 }
