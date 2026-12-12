@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 // shareKYCProvider is the only KYC provider Monerium accepts on
@@ -15,7 +16,8 @@ const shareKYCProvider = "sumsub"
 // [Client.ShareProfileKYC] shares with Monerium.
 type ShareProfileKYCRequest struct {
 	// Kind is whether the applicant is a person or a company. It is sent as
-	// given, as the body key that holds Token.
+	// given, as the body key that holds Token. It must not be blank or
+	// "provider", the body key of the KYC provider.
 	Kind ProfileKind
 	// Token is the Sumsub applicant token. It is a credential: it is sent to
 	// Monerium but replaced by [REDACTED] when the request is printed or
@@ -94,12 +96,19 @@ type VerificationDocument struct {
 // returns an [*APIError] whose StatusCode is 403. Sumsub does not supply the
 // corporate form, so it still has to be sent with [Client.UpdateProfileForm].
 // ShareProfileKYC returns an error without any network I/O when profileID is
-// empty, "." or "..", and never retries the request. A non-2xx response
-// returns an [*APIError].
+// empty, "." or "..", or when req.Kind is blank or "provider"; any other Kind
+// is sent as given. It never retries the request. A non-2xx response returns
+// an [*APIError].
 func (c *Client) ShareProfileKYC(ctx context.Context, profileID string, req ShareProfileKYCRequest) error {
 	path, ok := profilePath(profileID, "share")
 	if !ok {
 		return errors.New("monerium: ShareProfileKYC needs a profile ID")
+	}
+	if strings.TrimSpace(string(req.Kind)) == "" {
+		return errors.New("monerium: ShareProfileKYC needs a profile kind")
+	}
+	if req.Kind == "provider" {
+		return errors.New(`monerium: ShareProfileKYC: kind "provider" is the provider key, not a profile kind`)
 	}
 	body := map[string]any{string(req.Kind): shareKYCToken{Token: req.Token}}
 	body["provider"] = shareKYCProvider

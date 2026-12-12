@@ -167,6 +167,23 @@ func TestOnboardingEmptyProfileID(t *testing.T) {
 	}
 }
 
+func TestShareProfileKYCRejectsKind(t *testing.T) {
+	const token = "sumsub-tok-secret"
+	for _, kind := range []ProfileKind{"", "  ", "provider"} {
+		srv, requests := startCountingServer(t)
+		client := newServerClient(t, srv.URL)
+
+		err := client.ShareProfileKYC(t.Context(), profileID, ShareProfileKYCRequest{Kind: kind, Token: token})
+		if err == nil || !strings.HasPrefix(err.Error(), "monerium: ShareProfileKYC") || strings.Contains(err.Error(), token) {
+			t.Errorf("ShareProfileKYC(kind %q) error = %v, want one starting with %q without the token",
+				kind, err, "monerium: ShareProfileKYC")
+		}
+		if calls := requests.Load(); calls != 0 {
+			t.Errorf("ShareProfileKYC(kind %q) sent %d requests, want 0", kind, calls)
+		}
+	}
+}
+
 func TestOnboardingEscapesID(t *testing.T) {
 	for _, method := range onboardingMethods {
 		t.Run(method.name, func(t *testing.T) {
