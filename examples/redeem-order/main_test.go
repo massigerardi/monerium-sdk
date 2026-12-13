@@ -123,6 +123,50 @@ func TestRedeemFailureLooksUpOnce(t *testing.T) {
 	}
 }
 
+func TestRedeemRejectionSkipsLookup(t *testing.T) {
+	fake := &fakeMonerium{postStatus: http.StatusUnprocessableEntity}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+
+	var out bytes.Buffer
+	err := redeem(context.Background(), newTestClient(t, server.URL), validInput(), strings.NewReader("0xsignature\n"), &out)
+	if err == nil {
+		t.Fatal("redeem returned nil error, want the PlaceOrder error")
+	}
+
+	requests, posted := fake.snapshot()
+	if len(requests) != 1 || requests[0] != "POST /orders" {
+		t.Fatalf("requests = %q, want [\"POST /orders\"]", requests)
+	}
+	output := out.String()
+	if strings.Contains(output, "inconclusive") {
+		t.Errorf("output calls a definite rejection inconclusive:\n%s", output)
+	}
+	if !strings.Contains(output, posted[0].ID) || !strings.Contains(output, "not placed") {
+		t.Errorf("output does not say order %q was not placed:\n%s", posted[0].ID, output)
+	}
+}
+
+func TestRedeemSendsGivenID(t *testing.T) {
+	fake := &fakeMonerium{postStatus: http.StatusOK}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+	const id = "9b2f8e4c-1d3a-4c5b-8e7f-0a1b2c3d4e5f"
+	input := validInput()
+	input.ID = id
+
+	var out bytes.Buffer
+	err := redeem(context.Background(), newTestClient(t, server.URL), input, strings.NewReader("0xsignature\n"), &out)
+	if err != nil {
+		t.Fatalf("redeem: %v", err)
+	}
+
+	_, posted := fake.snapshot()
+	if len(posted) != 1 || posted[0].ID != id {
+		t.Fatalf("posted bodies = %+v, want one with id %q", posted, id)
+	}
+}
+
 func TestRedeemRejectsInvalidInput(t *testing.T) {
 	tests := map[string]func(*redeemInput){
 		"invalid IBAN":   func(input *redeemInput) { input.IBAN = "GB00 WEST 1234 5698 7654 32" },
