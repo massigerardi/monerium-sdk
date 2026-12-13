@@ -12,7 +12,7 @@ const (
 	// URL.
 	authorizePath = "/auth"
 	// version is the SDK version sent in the User-Agent header.
-	version = "0.1.0"
+	version = "0.1.1"
 	// userAgentPrefix is the SDK's product token in the User-Agent header.
 	userAgentPrefix = "monerium-sdk-go/" + version
 	// defaultTimeout is the timeout of the client's own *http.Client.
