@@ -39,7 +39,8 @@ func TestWebhookDelivery(t *testing.T) {
 	}
 	t.Cleanup(func() { deactivateSubscription(t, client, subscription.ID) })
 
-	result, err := client.PlaceOrder(t.Context(), signedRedeemOrder(t, w, env[envRedeemIBAN]))
+	// EUR 2, so the signed message never equals TestRedeemOrder's EUR 1.
+	result, err := client.PlaceOrder(t.Context(), signedRedeemOrder(t, w, env[envRedeemIBAN], "2"))
 	if err != nil {
 		t.Fatalf("PlaceOrder (id %s): %v", result.ID, err)
 	}

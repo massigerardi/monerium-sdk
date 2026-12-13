@@ -8,15 +8,17 @@ import (
 	"github.com/massigerardi/monerium-sdk"
 )
 
-// signedRedeemOrder returns a signed request to redeem EUR 1 from w to
-// iban. The message timestamp is the current minute, with zero seconds.
-func signedRedeemOrder(t *testing.T, w wallet, iban string) monerium.PlaceOrderRequest {
+// signedRedeemOrder returns a signed request to redeem amount EUR from w
+// to iban. The message timestamp is the current minute, with zero seconds,
+// so orders signed within one minute need different amounts to avoid
+// Monerium's "Duplicate order" refusal.
+func signedRedeemOrder(t *testing.T, w wallet, iban string, amount monerium.Amount) monerium.PlaceOrderRequest {
 	t.Helper()
 	order := monerium.RedeemOrder{
 		Address:  w.address,
 		Chain:    w.chain,
 		Currency: monerium.CurrencyEUR,
-		Amount:   "1",
+		Amount:   amount,
 		IBAN:     monerium.IBAN(iban),
 		Details: monerium.CounterpartDetails{
 			FirstName: "Sandbox",
@@ -29,12 +31,12 @@ func signedRedeemOrder(t *testing.T, w wallet, iban string) monerium.PlaceOrderR
 }
 
 // ordersWithID returns how many of the orders ListOrders returns for
-// address have the ID id. Orders with other IDs are ignored.
-func ordersWithID(t *testing.T, client *monerium.Client, address, id string) int {
+// profile have the ID id. Orders with other IDs are ignored.
+func ordersWithID(t *testing.T, client *monerium.Client, profile, id string) int {
 	t.Helper()
-	orders, err := client.ListOrders(t.Context(), &monerium.ListOrdersOptions{Address: address})
+	orders, err := client.ListOrders(t.Context(), &monerium.ListOrdersOptions{Profile: profile})
 	if err != nil {
-		t.Fatalf("ListOrders(%s): %v", address, err)
+		t.Fatalf("ListOrders(profile %s): %v", profile, err)
 	}
 	count := 0
 	for _, order := range orders {
@@ -78,7 +80,7 @@ func TestRedeemOrder(t *testing.T) {
 	client := newSandboxClient(t, env)
 	w := linkedWallet(t, client, env)
 
-	request := signedRedeemOrder(t, w, env[envRedeemIBAN])
+	request := signedRedeemOrder(t, w, env[envRedeemIBAN], "1")
 	result, err := client.PlaceOrder(t.Context(), request)
 	if err != nil {
 		t.Fatalf("PlaceOrder (id %s): %v", result.ID, err)
@@ -103,12 +105,15 @@ func TestRedeemOrder(t *testing.T) {
 	if order.ID != result.ID {
 		t.Fatalf("GetOrder(%s) ID = %s", result.ID, order.ID)
 	}
+	if order.Profile == "" {
+		t.Fatalf("GetOrder(%s) returned no profile to list the order by", result.ID)
+	}
 
 	request.ID = result.ID
 	again, err := client.PlaceOrder(t.Context(), request)
 	assertPlacedAgain(t, result.ID, again, err)
 
-	if count := ordersWithID(t, client, w.address, result.ID); count != 1 {
-		t.Fatalf("ListOrders(%s) holds %d orders with id %s, want exactly 1", w.address, count, result.ID)
+	if count := ordersWithID(t, client, order.Profile, result.ID); count != 1 {
+		t.Fatalf("ListOrders(profile %s) holds %d orders with id %s, want exactly 1", order.Profile, count, result.ID)
 	}
 }
