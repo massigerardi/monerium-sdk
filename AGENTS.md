@@ -9,7 +9,7 @@
 - `integration/`: a nested Go module (`github.com/massigerardi/monerium-sdk/integration`, package `integration`, `_test.go` files only) with the opt-in sandbox tests. It is the only place `github.com/ethereum/go-ethereum` may appear, and the root package never imports it. Root `./...` commands skip it.
 - `moneriumtest/`: package `moneriumtest`, a public fake Monerium server for callers' tests (`doc.go` holds its overview). It may import the root package; the root package and `webhook/` never import it.
 - `examples/`: runnable `main` programs for the main flows (`link-address`, `redeem-order`, `webhook-receiver`). They use the sandbox only, import only the SDK and the stdlib, and each has a `main_test.go` that drives its flow against `httptest`.
-- `README.md`: the user-facing overview (install, quick start, what the SDK covers, what it does not). It links to godoc for detail.
+- `README.md`: the user-facing overview (status, quick start, what the SDK covers, what it does not). It links to godoc for detail.
 - `RELEASING.md`: the ordered tag and release steps, which a human follows.
 - `.golangci.yml`: the golangci-lint v2 config. It keeps the `standard` linters and adds `revive`'s `exported` and `package-comments` rules, so lint enforces doc comments; `integration/` uses it too.
 - `.planning/`: the GSD plan (project, requirements, roadmap, research). Do not edit it by hand.

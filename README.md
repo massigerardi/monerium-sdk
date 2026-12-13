@@ -8,13 +8,11 @@ github.com/massigerardi/monerium-sdk
 
 Reference documentation: [pkg.go.dev/github.com/massigerardi/monerium-sdk](https://pkg.go.dev/github.com/massigerardi/monerium-sdk).
 
-**Status:** pre-1.0 (`v0.x`). The API may still change between minor versions.
+## Status
 
-## Install
+**The SDK is pre-1.0 and not yet tested in production.** Its API may still change.
 
-```sh
-go get github.com/massigerardi/monerium-sdk
-```
+There is no installable release. Versions `v0.1.0` and `v0.1.1` are retracted and must not be used.
 
 Requires Go 1.26 or later. Dependencies are the standard library plus `golang.org/x/oauth2` only.
 
