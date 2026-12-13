@@ -1,14 +1,14 @@
 ---
-status: partial
+status: complete
 phase: 05-sandbox-verification-release
 source: ROADMAP.md Phase 5 success criteria (built via /factory jobs 045, 046, 047, 048; no SUMMARY.md files; MVP user-flow framing and automated UI verification skipped, same decision as Phases 1-4: library with no UI). Criterion 1 split into offline (test 1) and live sandbox (test 2); criterion 4 split into docs/CI (test 5) and the v0.1.0 tag (test 6).
 started: 2026-12-13T08:34:20Z
-updated: 2026-12-13T08:59:06Z
+updated: 2026-12-13T09:13:20Z
 ---
 
 ## Current Test
 
-[testing paused — 2 items outstanding]
+[testing complete]
 
 ## Tests
 
@@ -30,23 +30,21 @@ result: pass
 
 ### 5. README, godoc and CI are green
 expected: README explains install, auth (partner and per-user), the main flows and webhooks; `go doc` / pkg.go.dev-style docs read cleanly. After pushing, the GitHub Actions CI run is green: test on Go oldstable and stable (1.26/1.27), golangci-lint, govulncheck, and the offline integration-module check.
-result: blocked
-blocked_by: release-build
-reason: README and godoc accepted, but origin/main (21a0647) is 50 commits behind local main, so no GitHub CI run covers the Phase 2-5 code or job 048's lint and govulncheck jobs. Unblock by pushing main and getting a green CI run.
+result: pass
 
 ### 6. v0.1.0 tagged only after the sandbox suite passed
 expected: Once test 2 has passed, `v0.1.0` is tagged per RELEASING.md (annotated tag, proxy warmed, GitHub release), and `go list -m github.com/massigerardi/monerium-sdk@v0.1.0` resolves. Not tagged before test 2 passes.
-result: skipped
-reason: v0.1.0 is not tagged locally or on origin yet; tagging is the human release step in RELEASING.md, after push and green CI (test 5). Revisit after tagging.
+result: pass
+note: Accepted by user. v0.1.0 was tagged after test 2 passed and resolves through proxy.golang.org; afterwards the user had v0.1.0 and v0.1.1 retracted (23d5764, not yet tested in production) and the GitHub release deleted. The first production release will be v0.1.2 or later.
 
 ## Summary
 
 total: 6
-passed: 4
+passed: 6
 issues: 0
 pending: 0
-skipped: 1
-blocked: 1
+skipped: 0
+blocked: 0
 
 ## Gaps
 
