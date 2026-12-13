@@ -1,6 +1,6 @@
 # Releasing
 
-A maintainer publishes a version by following these steps in order. The examples use `v0.1.0`; for a later release, substitute its version everywhere. Releases stay on `v0.x` until the API has been used in production.
+A maintainer publishes a version by following these steps in order. `vX.Y.Z` stands for the tag being released and `X.Y.Z` for the same version without its `v`. Releases stay on `v0.x` until the API has been used in production.
 
 1. **Start from a clean, green `main`.** Check out `main`, pull it, and confirm `git status` is clean and the latest CI run on `main` is green.
 
@@ -18,35 +18,48 @@ A maintainer publishes a version by following these steps in order. The examples
 
    Every test must report `PASS` and none may report `SKIP`. Do not tag otherwise.
 
-4. **Check the SDK version.** `version` in `client.go` must equal the tag without its `v` (`0.1.0` for `v0.1.0`). It is sent in the `User-Agent` header. For a later release, change it in a reviewed commit on `main` before tagging, then start again from step 1.
+4. **Raise the SDK version.** `version` in `client.go` is sent in the `User-Agent` header and must equal the tag without its `v` (`X.Y.Z` for `vX.Y.Z`). Raise it to the new version in a reviewed commit on `main` before tagging, then start again from step 1. Once it already matches, continue.
 
    ```sh
    grep -n 'version = ' client.go
    ```
 
-5. **Create and push an annotated tag** on that commit:
+5. **Check the retractions.** Before creating the tag, confirm both of these:
+
+   - `go.mod` still has every existing `retract` directive. Every release must keep all of them, because the go command reads retractions only from the `go.mod` of the newest version: a release that drops a `retract` line un-retracts those versions.
+   - `vX.Y.Z` is above every published version and does not fall inside any retracted version or range. Today `v0.1.0` and `v0.1.1` are retracted, so the next release must be above `v0.1.1`.
 
    ```sh
-   git tag -a v0.1.0 -m "v0.1.0"
-   git push origin v0.1.0
+   grep -n retract go.mod
    ```
 
-6. **Warm the module proxy and pkg.go.dev:**
+   If either check fails, fix `go.mod` or choose another version in a reviewed commit on `main`, then start again from step 1.
+
+6. **Create and push an annotated tag** on that commit:
 
    ```sh
-   GOPROXY=proxy.golang.org go list -m github.com/massigerardi/monerium-sdk@v0.1.0
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
    ```
 
-7. **Publish the GitHub release:**
+7. **Warm the module proxy and pkg.go.dev:**
 
    ```sh
-   gh release create v0.1.0 --verify-tag --generate-notes
+   GOPROXY=proxy.golang.org go list -m github.com/massigerardi/monerium-sdk@vX.Y.Z
    ```
 
-8. **Recovery.** A pushed tag is immutable in the module proxy and the checksum database, so never move, delete or re-push it. Fix forward: release a new patch version, and add a `retract` directive for the broken version to `go.mod` in that release, for example:
+8. **Publish the GitHub release:**
+
+   ```sh
+   gh release create vX.Y.Z --verify-tag --generate-notes
+   ```
+
+9. **Recovery.** A pushed tag is immutable in the module proxy and the checksum database, so never move, delete or re-push it. Fix forward: release a new patch version, and in that release add a `retract` directive for the broken version to `go.mod`. Add the new line alongside the existing `retract` lines; never replace or remove them. For example:
 
    ```
-   retract v0.1.0 // Broken: <reason>.
+   retract vX.Y.Z // Broken: <reason>.
    ```
 
-9. **The nested `integration/` module is not tagged.** It holds only tests and is not meant to be imported.
+   To remove a GitHub release, delete only the release and keep its tag: run `gh release delete vX.Y.Z` without `--cleanup-tag`, and never delete a pushed tag.
+
+10. **The nested `integration/` module is not tagged.** It holds only tests and is not meant to be imported.
