@@ -67,7 +67,7 @@ created: "2026-12-12"
 | T-01-35 | I | Caller transport sees token form bodies; WithTokenSource error bodies unredacted | low | transfer | document in WithTokenSource / doc.go | open — below high threshold (non-blocking) |
 | T-01-36 | I | Default client shares http.DefaultTransport (IN-03) | low | mitigate | clone transport at client.go:81 | open — below high threshold (non-blocking) |
 | T-01-37 | T | AmountFromRat allows negatives, panics on nil (WR-07) | low | mitigate | validate before Phase 3 signing | open — below high threshold (non-blocking) |
-| T-01-38 | D | CI job has no timeout-minutes (WR-06) | low | mitigate | add timeout-minutes to ci.yml | open — below high threshold (non-blocking) |
+| T-01-38 | D | CI job has no timeout-minutes (WR-06) | low | mitigate | add timeout-minutes to ci.yml | closed — job 050 (2290c6c) set `timeout-minutes: 15` on every CI job |
 
 *Status: open · closed · open — below high threshold (non-blocking)*
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on count toward threats_open*

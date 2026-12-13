@@ -29,7 +29,7 @@ findings:
     title: "`do` fails on a 2xx response with an empty body when `out` is non-nil"
   - id: WR-06
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "CI job has no `timeout-minutes`"
   - id: WR-07
     severity: warning
@@ -74,7 +74,7 @@ recorded: 2026-12-12T10:06:37.016Z
 | WR-03 | warning | open | - |
 | WR-04 | warning | open | - |
 | WR-05 | warning | fixed | factory job 016 (merge e2eff1f) |
-| WR-06 | warning | open | - |
+| WR-06 | warning | fixed | factory job 050 (merge 2290c6c): `timeout-minutes: 15` on test, lint and vuln |
 | WR-07 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
