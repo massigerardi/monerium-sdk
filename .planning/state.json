@@ -26,13 +26,13 @@
     {
       "number": "5",
       "name": "Sandbox Verification & Release",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 5)",
-    "reason": "Phase 5 of 5 — needs a plan"
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
   },
-  "updated_at": "2026-12-13T08:02:54.188Z"
+  "updated_at": "2026-12-13T11:03:29.797Z"
 }

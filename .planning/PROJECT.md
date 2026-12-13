@@ -22,6 +22,7 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 - ✓ IBANs: request (created / pending / not modified), list, get and move — Phase 2
 - ✓ Orders: redeem and cross-chain message builders (one value object for the signed text and the body), `PlaceOrder` with a client-generated id returned on every path and no POST retries, list/get orders, order payments, issue orders and adding payments — Phase 3
 - ✓ Webhooks: subscription list/create/update with `NewWebhookSecret`; Standard Webhooks HMAC verification in constant time (`webhook.NewVerifier`) and `webhook.Sign` for tests; typed events (`webhook.Parse` with order, profile and IBAN accessors; unknown types tolerated); drop-in `webhook.Handler` (1 MiB limit, verify before parse, synchronous ack); opt-in dedup store and timestamp tolerance — Phase 4
+- ✓ Sandbox verification and release: opt-in live sandbox suite in a nested module (auth, address link, IBAN, signed redeem order, webhook delivery) passing against Monerium's sandbox; `moneriumtest` fake server; runnable examples and godoc Examples; README, godoc and CI (Go 1.26/1.27, golangci-lint, govulncheck). `v0.1.0` was tagged after the sandbox pass, then retracted with `v0.1.1` until production-tested — Phase 5
 
 ### Active
 
@@ -72,7 +73,7 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 | Caller persists tokens, SDK refreshes | Keeps storage out of the library; a refresh callback lets the caller save the new token | — Pending |
 | Environment is a required `NewClient` argument | A money-moving library must not silently default to production or sandbox | — Pending |
 | No pagination helpers; no POST retries | The v2 API has no pagination; POST has no idempotency key | — Pending |
-| Sandbox tests in a nested module with go-ethereum | Real signing for integration tests without polluting the root go.mod | — Pending |
+| Sandbox tests in a nested module with go-ethereum | Real signing for integration tests without polluting the root go.mod | ✓ Good (Phase 5) |
 | Caller signs; the SDK only builds messages | No go-ethereum dependency, and keys stay out of the library | — Pending |
 | Allow `golang.org/x/oauth2` | Proven token caching and refresh instead of a hand-rolled version | — Pending |
 | Webhooks: CRUD, verification and typed events | Receiving webhooks safely is where integrations most often go wrong | ✓ Good (Phase 4) |
@@ -82,9 +83,11 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 | No list-verifications call; callers read `GetProfile(...).Verifications` | Monerium exposes only a PATCH that submits verifications | ✓ Good (accepted in Phase 2 UAT) |
 | Order builders validate nothing; the caller validates amount, IBAN and address before signing | Keeps builders pure and the signed text equal to the body; Monerium compares the two | ✓ Good (Phase 3, job 031) |
 | Short IBAN in redeem messages only for a valid IBAN, else the full normalized IBAN | A malformed IBAN must not look clean in the signed text (Phase 1 R-05 condition) | ✓ Good (Phase 3, job 042) |
-| `PlaceOrder` flags a 2xx body that doesn't echo the sent id as `DecodeError`, never as an error | Early warning if Monerium ignores client ids, without inviting a re-post | — Pending (Phase 5 sandbox check) |
+| `PlaceOrder` flags a 2xx body that doesn't echo the sent id as `DecodeError`, never as an error | Early warning if Monerium ignores client ids, without inviting a re-post | ✓ Good (Phase 5 sandbox: Monerium echoes and honours the client id; a second POST with the same id is refused) |
 | Webhook tolerance and dedup are opt-in, off by default; handlers must be idempotent | Unconfirmed whether Monerium's retries refresh `webhook-timestamp`; `Seen`/`Mark` are not atomic and a failed `Mark` answers 500 | — Pending (Phase 5 sandbox check) |
 | With a dedup store set, a `webhook-timestamp` that isn't all digits gets 401 | Stops a dot-shifted `webhook-id` from producing a fresh dedup key | ✓ Good (Phase 4, job 043) |
+| `RequestIBAN` maps the sandbox's 400 "IBAN already requested or provisioned" to `IBANRequestNotModified`, like a 304 | The sandbox never answers 304 for a profile that already has an IBAN; the match is on Monerium's message text, any other 400 stays an error | ✓ Good (Phase 5, job 051, sandbox re-run passed) |
+| Retract `v0.1.0` and `v0.1.1`; repo stays public; first real release is `v0.1.2` or later | Not yet tested in production; the proxy and checksum DB are permanent, so retraction is the only withdrawal. Every later go.mod must keep `retract [v0.1.0, v0.1.1]` | — Pending (until production use by Ambulando) |
 
 ## Evolution
 
@@ -104,4 +107,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-13 after Phase 4*
+*Last updated: 2026-12-13 after Phase 5*
