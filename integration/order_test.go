@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -27,21 +28,55 @@ func signedRedeemOrder(t *testing.T, w wallet, iban string) monerium.PlaceOrderR
 	return order.Request(signMessage(t, w.key, order.Message()))
 }
 
-// countOrders returns how many orders ListOrders returns for address.
-func countOrders(t *testing.T, client *monerium.Client, address string) int {
+// ordersWithID returns how many of the orders ListOrders returns for
+// address have the ID id. Orders with other IDs are ignored.
+func ordersWithID(t *testing.T, client *monerium.Client, address, id string) int {
 	t.Helper()
 	orders, err := client.ListOrders(t.Context(), &monerium.ListOrdersOptions{Address: address})
 	if err != nil {
 		t.Fatalf("ListOrders(%s): %v", address, err)
 	}
-	return len(orders)
+	count := 0
+	for _, order := range orders {
+		if order.ID == id {
+			count++
+		}
+	}
+	return count
+}
+
+// assertPlacedAgain fails t unless placing order id a second time with the
+// same ID was refused with a 4xx or returned that same order.
+func assertPlacedAgain(t *testing.T, id string, again monerium.PlaceOrderResult, err error) {
+	t.Helper()
+	if again.ID != id {
+		t.Fatalf("PlaceOrder again ID = %s, want %s", again.ID, id)
+	}
+	if err != nil {
+		apiErr, ok := errors.AsType[*monerium.APIError](err)
+		if !ok || apiErr.StatusCode < 400 || apiErr.StatusCode >= 500 {
+			t.Fatalf("PlaceOrder again (id %s): %v, want a 4xx refusal or the same order", id, err)
+		}
+		return
+	}
+	if again.Pending {
+		t.Fatalf("PlaceOrder again (id %s) is pending, want the same placed order", id)
+	}
+	if again.DecodeError != nil {
+		t.Fatalf("PlaceOrder again (id %s) DecodeError: %v", id, again.DecodeError)
+	}
+	if again.Order == nil {
+		t.Fatalf("PlaceOrder again (id %s) returned no order", id)
+	}
+	if again.Order.ID != id {
+		t.Fatalf("PlaceOrder again order ID = %s, want %s", again.Order.ID, id)
+	}
 }
 
 func TestRedeemOrder(t *testing.T) {
 	env := requireEnv(t, envClientID, envClientSecret, envChain, envPrivateKey, envRedeemIBAN)
 	client := newSandboxClient(t, env)
 	w := linkedWallet(t, client, env)
-	before := countOrders(t, client, w.address)
 
 	request := signedRedeemOrder(t, w, env[envRedeemIBAN])
 	result, err := client.PlaceOrder(t.Context(), request)
@@ -71,10 +106,9 @@ func TestRedeemOrder(t *testing.T) {
 
 	request.ID = result.ID
 	again, err := client.PlaceOrder(t.Context(), request)
-	t.Logf("PlaceOrder again with id %s: error %v, pending %t, decode error %v, order returned %t",
-		result.ID, err, again.Pending, again.DecodeError, again.Order != nil)
+	assertPlacedAgain(t, result.ID, again, err)
 
-	if after := countOrders(t, client, w.address); after != before+1 {
-		t.Fatalf("ListOrders(%s) holds %d orders, want %d (one more than before)", w.address, after, before+1)
+	if count := ordersWithID(t, client, w.address, result.ID); count != 1 {
+		t.Fatalf("ListOrders(%s) holds %d orders with id %s, want exactly 1", w.address, count, result.ID)
 	}
 }
