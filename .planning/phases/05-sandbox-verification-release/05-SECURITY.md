@@ -55,11 +55,11 @@ created: "2026-12-13"
 | T-05-19 | E | Fork PR gains privileges or sees secrets in CI | high | mitigate | `push: main` and `pull_request` only, `contents: read`, no `secrets.`/`pull_request_target`, tests under `unshare --net` (`.github/workflows/ci.yml:3-9,32-49`); live suite never runs in CI | closed |
 | T-05-20 | T | Actions pinned by movable tags, not commit SHAs | medium | mitigate | Pin by SHA (`ci.yml:18,19,54,55,72,76,84,85`); Phase 1 R-02 deferred this to QUAL-04, which did not do it (STATE.md concern) | open — below high threshold (non-blocking) |
 | T-05-21 | I | `actions/checkout` persists `GITHUB_TOKEN` in `.git/config` | low | mitigate | Add `persist-credentials: false` (`ci.yml:18,54,84`; R-02) | open — below high threshold (non-blocking) |
-| T-05-22 | D | CI jobs have no `timeout-minutes` | low | mitigate | Add per-job timeouts (T-01-38, WR-06; review WR-03) | open — below high threshold (non-blocking) |
+| T-05-22 | D | CI jobs have no `timeout-minutes` | low | mitigate | `timeout-minutes: 15` on the `test`, `lint` and `vuln` jobs (2290c6c, job 050; review WR-03) | closed |
 | T-05-23 | T | Vulnerable dependency in the shipped module unnoticed | medium | mitigate | `vuln` job runs govulncheck on the root module (`ci.yml:81-88`); closes Phase 1 R-03 / T-01-27 | closed |
 | T-05-24 | T/I | Malicious or vulnerable module among go-ethereum's indirect dependencies runs in the test process that holds the key and secret | medium | accept | Confined to `integration/go.mod:7-25` (root `go list -deps` has no ethereum); pinned by `go.sum` with a tidy check (`ci.yml:68-70`) — AR-05-01 | closed |
 | T-05-25 | T | govulncheck does not scan `integration/` | low | mitigate | Add a `govulncheck -test ./...` run in `integration/`; job 048 scoped it out and the owner merged without being asked directly (`factory/jobs/048-release-readiness/decision.md:21`) | open — below high threshold (non-blocking) |
-| T-05-26 | T/R | Retraction of v0.1.0/v0.1.1 not visible to every consumer | medium | mitigate | `go.mod:7-8` retracts both; proxy.golang.org has v0.1.1 cached, so proxy users see both retracted and `@latest` finds no version (checked 2026-12-13). The `v0.1.1` tag was deleted from origin at the owner's request, so `GOPROXY=direct`/`GOPRIVATE` users don't see the retraction and resolve v0.1.0. Re-pushing the unchanged local tag (23d5764) closes it (review CR-01) | open — below high threshold (non-blocking) |
+| T-05-26 | T/R | Retraction of v0.1.0/v0.1.1 not visible to every consumer | medium | mitigate | `go.mod:7-8` retracts both; the unchanged `v0.1.1` tag (23d5764) was re-pushed to origin, so proxy and direct fetchers alike see both versions retracted; README states there is no installable release and RELEASING.md requires keeping every `retract` line (2290c6c, job 050). Residual: as a public repo, `GOPROXY=direct` still resolves the newest `main` commit as a pseudo-version — the owner chose to stay public | closed |
 | T-05-27 | T | Published version changed after release | medium | transfer | Proxy and checksum DB are immutable; RELEASING.md says fix forward with `retract` (`RELEASING.md:46-50`); `gh release create --verify-tag` | closed |
 | T-05-28 | T | Release tagged without the sandbox gate or with the wrong version | medium | mitigate | All tests PASS, none SKIP before tagging (`RELEASING.md:13-19`); version check (`:21-25`); `client.go:15` is `0.1.1` | closed |
 | T-05-29 | E | An agent creates or pushes tags or releases | low | mitigate | `AGENTS.md:90` policy; RELEASING.md human-only steps (tags v0.1.0/v0.1.1 were made by the orchestrator on explicit owner instruction) | closed |
@@ -73,7 +73,7 @@ created: "2026-12-13"
 
 **Auditor notes**
 
-1. **Retraction (T-05-26, review CR-01/WR-02):** re-push the unchanged local `v0.1.1` tag so direct fetchers see the retraction. The next release (v0.1.2+) must **keep** `retract [v0.1.0, v0.1.1]`: Go reads retractions only from the newest version's go.mod, so dropping the line would un-retract both. It also needs `client.go` `version` raised to match.
+1. **Retraction (T-05-26, review CR-01/WR-02):** done — the unchanged `v0.1.1` tag is back on origin. The next release (v0.1.2+) must **keep** `retract [v0.1.0, v0.1.1]`: Go reads retractions only from the newest version's go.mod, so dropping the line would un-retract both. It also needs `client.go` `version` raised to match.
 2. **CI hardening is still open:** SHA pins, `persist-credentials: false` and `timeout-minutes` (T-05-20..22); no Dependabot config; the govulncheck action installs the latest govulncheck. Impact stays limited (read-only token, no CI secrets, manual releases), but pin by SHA before any secret or sandbox job is added.
 3. **Server-controlled error text** from Monerium is printed by the integration tests (`order_test.go:49,74`, `client_test.go:45,53`, `webhook_test.go:38`); control characters are stripped, echoed fields would show (T-04-30 for the webhook secret).
 4. **Smaller hardening:** `.gitignore` has no `.env*` entry.
@@ -97,6 +97,7 @@ created: "2026-12-13"
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-12-13 | 32 | 23 | 9 (T-05-05, 12, 14, 20, 21, 22, 25, 26, 30; low/medium, non-blocking) | gsd-security-auditor (retroactive STRIDE, ASVS L1) |
+| 2026-12-13 | 32 | 25 | 7 (T-05-05, 12, 14, 20, 21, 25, 30; low/medium, non-blocking) | factory job 050 (2290c6c) + v0.1.1 tag re-push, reviewed by reviewer-security |
 
 ---
 
@@ -107,4 +108,4 @@ created: "2026-12-13"
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 
-**Approval:** verified 2026-12-13 (auditor verdict SECURED; 9 low/medium non-blocking threats open, T-05-26 retraction gap for direct fetchers)
+**Approval:** verified 2026-12-13 (auditor verdict SECURED; T-05-22 and T-05-26 closed by job 050 and the v0.1.1 re-push; 7 low/medium non-blocking threats open)

@@ -5,27 +5,27 @@ titles: json
 findings:
   - id: CR-01
     severity: critical
-    disposition: open
+    disposition: fixed
     title: "The v0.1.1 tag was deleted from origin, so the retraction is invisible to direct-mode consumers"
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The README install command fails now that every published version is retracted"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "RELEASING.md does not cover the retraction, and its v0.1.0 examples are now wrong"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "No CI job sets `timeout-minutes`"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "redeem-order treats every PlaceOrder failure as ambiguous, and gives no way to re-place with the same ID"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "TestRedeemOrder's count-delta check is flaky across runs, and the second POST is never asserted"
   - id: IN-01
     severity: info
@@ -55,7 +55,7 @@ findings:
     severity: info
     disposition: open
     title: "The sandbox suite never runs in CI"
-open: 13
+open: 7
 total: 13
 recorded: 2026-12-13T09:24:18.890Z
 ---
@@ -64,12 +64,12 @@ recorded: 2026-12-13T09:24:18.890Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | - |
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| CR-01 | critical | fixed | v0.1.1 tag re-pushed to origin (same commit 23d5764), owner decision 2026-12-13 |
+| WR-01 | warning | fixed | 2290c6c (factory job 050) |
+| WR-02 | warning | fixed | 2290c6c (factory job 050) |
+| WR-03 | warning | fixed | 2290c6c (factory job 050) |
+| WR-04 | warning | fixed | 2290c6c (factory job 050) |
+| WR-05 | warning | fixed | 2290c6c (factory job 050) |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
