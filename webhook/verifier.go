@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -135,8 +136,8 @@ func sign(key []byte, id, timestamp string, body []byte) []byte {
 	return []byte(base64.StdEncoding.EncodeToString(mac.Sum(nil)))
 }
 
-// String returns v with the secret replaced by [REDACTED], so %v, %+v, %s
-// and %q never print it.
+// String returns v with the secret replaced by [REDACTED]. Every verb but
+// %#v prints it, through [Verifier.Format].
 func (v Verifier) String() string {
 	return "{Secret:" + redacted + " Tolerance:" + v.tolerance.String() + "}"
 }
@@ -151,4 +152,16 @@ func (v Verifier) GoString() string {
 // replaced by [REDACTED] and the tolerance.
 func (v Verifier) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("Secret", redacted), slog.Duration("Tolerance", v.tolerance))
+}
+
+// Format implements [fmt.Formatter]. It writes [Verifier.GoString] for %#v
+// and [Verifier.String] for every other verb, by value and through a pointer,
+// so no verb prints the secret. Width, precision and other flags are ignored.
+func (v Verifier) Format(state fmt.State, verb rune) {
+	text := v.String()
+	if verb == 'v' && state.Flag('#') {
+		text = v.GoString()
+	}
+	// Format cannot return an error, and fmt.State writes to fmt's buffer.
+	_, _ = io.WriteString(state, text)
 }

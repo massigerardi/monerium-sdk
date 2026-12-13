@@ -9,14 +9,34 @@ import (
 	"time"
 )
 
+// formatVerbs are the verbs the redaction tests format a Verifier with, by
+// value and through a pointer.
+var formatVerbs = []string{
+	"%v", "%+v", "%#v", "%s", "%q", "%x", "%X", "%d", "%o", "%O", "%b", "%c", "%U", "%e", "%f", "%g", "%t",
+}
+
 // assertSecretRedacted checks that text shows [REDACTED] and contains
-// neither the secret nor its decoded key.
+// neither the base64 part of the secret nor its decoded key.
 func assertSecretRedacted(t *testing.T, name, text string, verifier *Verifier) {
 	t.Helper()
 	encoded := strings.TrimPrefix(vectorSecret, "whsec_")
-	if !strings.Contains(text, redacted) || strings.Contains(text, encoded) ||
-		strings.Contains(text, string(verifier.key)) || strings.Contains(text, fmt.Sprintf("%d", verifier.key)) {
+	if !strings.Contains(text, redacted) || strings.Contains(text, encoded) || strings.Contains(text, string(verifier.key)) {
 		t.Errorf("%s = %q, want %s without the secret", name, text, redacted)
+	}
+}
+
+// assertVerbRedacted checks text, the verifier formatted with verb, with
+// assertSecretRedacted, and that it contains none of the decoded key as a
+// string, the key bytes and the base64 part of the secret formatted with
+// verb.
+func assertVerbRedacted(t *testing.T, name, verb, text string, verifier *Verifier) {
+	t.Helper()
+	assertSecretRedacted(t, name, text, verifier)
+	encoded := strings.TrimPrefix(vectorSecret, "whsec_")
+	for _, secret := range []any{string(verifier.key), verifier.key, encoded} {
+		if formattedSecret := fmt.Sprintf(verb, secret); strings.Contains(text, formattedSecret) {
+			t.Errorf("%s = %q contains the secret formatted as %q", name, text, formattedSecret)
+		}
 	}
 }
 
@@ -50,8 +70,8 @@ func TestSecretVerifierFormatting(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			formatted := formatVerifier(test.verifier)
-			for verb, text := range formatted {
-				assertSecretRedacted(t, verb, text, test.verifier)
+			for form, text := range formatted {
+				assertVerbRedacted(t, form, strings.TrimPrefix(form, "pointer "), text, test.verifier)
 			}
 			if formatted["%+v"] != test.wantPlus {
 				t.Errorf("%%+v = %q, want %q", formatted["%+v"], test.wantPlus)
@@ -63,21 +83,15 @@ func TestSecretVerifierFormatting(t *testing.T) {
 	}
 }
 
-// formatVerifier returns verifier formatted with each verb, by value and by
-// pointer.
+// formatVerifier returns verifier formatted with each of formatVerbs, keyed
+// by the verb by value and by "pointer " and the verb through a pointer.
 func formatVerifier(verifier *Verifier) map[string]string {
-	return map[string]string{
-		"%v":         fmt.Sprintf("%v", *verifier),
-		"%+v":        fmt.Sprintf("%+v", *verifier),
-		"%#v":        fmt.Sprintf("%#v", *verifier),
-		"%s":         fmt.Sprintf("%s", *verifier), //nolint:staticcheck // the %s verb itself is under test
-		"%q":         fmt.Sprintf("%q", *verifier),
-		"pointer %v": fmt.Sprintf("%v", verifier),
-		"pointer +v": fmt.Sprintf("%+v", verifier),
-		"pointer #v": fmt.Sprintf("%#v", verifier),
-		"pointer %s": fmt.Sprintf("%s", verifier), //nolint:staticcheck // the %s verb itself is under test
-		"Sprint":     fmt.Sprint(verifier),
+	formatted := map[string]string{}
+	for _, verb := range formatVerbs {
+		formatted[verb] = fmt.Sprintf(verb, *verifier)
+		formatted["pointer "+verb] = fmt.Sprintf(verb, verifier)
 	}
+	return formatted
 }
 
 func TestSecretVerifierLogging(t *testing.T) {

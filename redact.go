@@ -3,6 +3,7 @@ package monerium
 import (
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -14,8 +15,8 @@ import (
 // redacted replaces a secret in formatted and logged output.
 const redacted = "[REDACTED]"
 
-// String returns c with the client secret replaced by [REDACTED], so %v,
-// %+v, %s and %q never print it.
+// String returns c with the client secret replaced by [REDACTED]. Every
+// verb but %#v prints it, through [Credentials.Format].
 func (c Credentials) String() string {
 	return "{ClientID:" + c.ClientID + " ClientSecret:" + redacted + " RedirectURL:" + c.RedirectURL + "}"
 }
@@ -34,8 +35,15 @@ func (c Credentials) LogValue() slog.Value {
 		slog.String("RedirectURL", c.RedirectURL))
 }
 
-// String returns r with the PKCE verifier replaced by [REDACTED], so %v,
-// %+v, %s and %q never print it.
+// Format implements [fmt.Formatter]. It writes [Credentials.GoString]
+// for %#v and [Credentials.String] for every other verb, by value and
+// through a pointer, so no verb prints the secret.
+func (c Credentials) Format(state fmt.State, verb rune) {
+	formatRedacted(state, verb, c)
+}
+
+// String returns r with the PKCE verifier replaced by [REDACTED]. Every
+// verb but %#v prints it, through [AuthCodeRequest.Format].
 func (r AuthCodeRequest) String() string {
 	return "{URL:" + r.URL + " State:" + r.State + " Verifier:" + redacted + "}"
 }
@@ -53,8 +61,15 @@ func (r AuthCodeRequest) LogValue() slog.Value {
 		slog.String("Verifier", redacted))
 }
 
-// String returns r with the Sumsub token replaced by [REDACTED], so %v,
-// %+v, %s and %q never print it.
+// Format implements [fmt.Formatter]. It writes [AuthCodeRequest.GoString]
+// for %#v and [AuthCodeRequest.String] for every other verb, by value and
+// through a pointer, so no verb prints the secret.
+func (r AuthCodeRequest) Format(state fmt.State, verb rune) {
+	formatRedacted(state, verb, r)
+}
+
+// String returns r with the Sumsub token replaced by [REDACTED]. Every
+// verb but %#v prints it, through [ShareProfileKYCRequest.Format].
 func (r ShareProfileKYCRequest) String() string {
 	return "{Kind:" + string(r.Kind) + " Token:" + redacted + "}"
 }
@@ -71,8 +86,16 @@ func (r ShareProfileKYCRequest) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("Kind", string(r.Kind)), slog.String("Token", redacted))
 }
 
-// String returns r with the webhook secret replaced by [REDACTED], so %v,
-// %+v, %s and %q never print it.
+// Format implements [fmt.Formatter]. It writes
+// [ShareProfileKYCRequest.GoString] for %#v and [ShareProfileKYCRequest.String]
+// for every other verb, by value and through a pointer, so no verb prints the
+// secret.
+func (r ShareProfileKYCRequest) Format(state fmt.State, verb rune) {
+	formatRedacted(state, verb, r)
+}
+
+// String returns r with the webhook secret replaced by [REDACTED]. Every
+// verb but %#v prints it, through [CreateWebhookSubscriptionRequest.Format].
 func (r CreateWebhookSubscriptionRequest) String() string {
 	return "{URL:" + r.URL + " Secret:" + redacted + " Types:" + fmt.Sprint(r.Types) + "}"
 }
@@ -89,6 +112,32 @@ func (r CreateWebhookSubscriptionRequest) GoString() string {
 func (r CreateWebhookSubscriptionRequest) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("URL", r.URL), slog.String("Secret", redacted),
 		slog.Any("Types", r.Types))
+}
+
+// Format implements [fmt.Formatter]. It writes
+// [CreateWebhookSubscriptionRequest.GoString] for %#v and
+// [CreateWebhookSubscriptionRequest.String] for every other verb, by value and
+// through a pointer, so no verb prints the secret.
+func (r CreateWebhookSubscriptionRequest) Format(state fmt.State, verb rune) {
+	formatRedacted(state, verb, r)
+}
+
+// redactedFormatter is a secret-holding value whose String and GoString
+// replace the secret with [REDACTED].
+type redactedFormatter interface {
+	fmt.Stringer
+	fmt.GoStringer
+}
+
+// formatRedacted writes value.GoString() to state for %#v and value.String()
+// for every other verb. Width, precision and other flags are ignored.
+func formatRedacted(state fmt.State, verb rune, value redactedFormatter) {
+	text := value.String()
+	if verb == 'v' && state.Flag('#') {
+		text = value.GoString()
+	}
+	// Format cannot return an error, and fmt.State writes to fmt's buffer.
+	_, _ = io.WriteString(state, text)
 }
 
 // redactingTokenSource is a token source whose token-endpoint errors never
