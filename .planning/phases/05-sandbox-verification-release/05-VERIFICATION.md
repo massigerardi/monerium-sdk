@@ -7,6 +7,11 @@ covered_files: [".github/workflows/ci.yml", ".golangci.yml", "AGENTS.md", "READM
 covered_digest: "v4:sha256:24f269de98b0af16b3448494f7cce50bb399ed993dca07bcedfdfaafb297c804"
 behavior_unverified: 1
 overrides_applied: 0
+overrides:
+  - must_have: "README, godoc and CI (Go 1.26/1.27 matrix, golangci-lint, govulncheck) are green, and v0.1.0 is tagged only after the sandbox suite has passed"
+    reason: "v0.1.0 was tagged after the live sandbox pass and published to proxy.golang.org, then deliberately retracted with v0.1.1 (go.mod retract [v0.1.0, v0.1.1]) because the SDK is not yet tested in production; the first production release will be v0.1.2 or later. Accepted in 05-UAT test 6."
+    accepted_by: "massi"
+    accepted_at: "2026-12-13T11:00:01Z"
 behavior_unverified_items:
   - truth: "With sandbox credentials set, the opt-in integration suite authenticates, links an address, requests an IBAN, places a signed redeem order that Monerium accepts (its reply echoes the client order id, GetOrder(id) finds it, and a second POST with the same id creates no second order), and receives a webhook"
     test: "At HEAD cafa971, with the variables from integration/README.md set, run `cd integration && go test -count=1 -v ./...`"
