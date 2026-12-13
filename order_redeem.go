@@ -19,6 +19,12 @@ import (
 // uses the short IBAN form only when the normalized IBAN is valid; otherwise
 // it shows the full normalized IBAN. Monerium compares the message with the
 // order, so the amount is embedded exactly as given: "1" and "1.00" differ.
+//
+// Monerium refuses an order whose signed message matches an earlier order's
+// (same currency, amount, IBAN and timestamp) with a 400 "Duplicate order",
+// even when the order ID is new: duplicates are detected by message, not
+// ID. Two distinct redeem orders signed within the same minute must
+// therefore differ in their message, for example in Amount or At.
 type RedeemOrder struct {
 	// Address is the linked wallet address to redeem from. It is sent as
 	// given.

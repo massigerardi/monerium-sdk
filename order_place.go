@@ -60,6 +60,13 @@ type PlaceOrderResult struct {
 // set req.ID to result.ID so the retry carries the same order ID; never let
 // a fresh ID be generated for it. A non-2xx response returns an [*APIError].
 //
+// Monerium detects duplicate orders by their signed message, not by ID: it
+// refuses an order whose message matches an earlier order's (same currency,
+// amount, IBAN and timestamp) with a 400 "Duplicate order", even when the
+// order ID is new. So a fresh ID never makes a re-placement safe; reuse
+// result.ID as above. Two distinct orders signed within the same minute
+// must differ in their message, for example in amount or At.
+//
 // PlaceOrder validates nothing. [RedeemOrder], [CrossChainOrder] and
 // [IssueOrder.Request] validate nothing either. [RedeemOrder] and
 // [CrossChainOrder] embed the amount, address and IBAN verbatim in the
