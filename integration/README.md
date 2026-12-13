@@ -39,6 +39,15 @@ Each run leaves behind one newly linked address (from `TestLinkAddress`) and one
 
 ## Running
 
+To set the variables, copy `.env.sandbox.example` to `.env.sandbox` (gitignored), fill it in, and source the loader. It names any variable left empty and never prints values:
+
+```sh
+cp integration/.env.sandbox.example integration/.env.sandbox   # once, then edit it
+source integration/sandbox-env.sh
+```
+
+Then run:
+
 ```sh
 cd integration && go test -count=1 -v ./...
 ```

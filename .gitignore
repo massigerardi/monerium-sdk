@@ -1,2 +1,5 @@
 /factory/jobs/
 *.swp
+# Local secrets, such as integration/.env.sandbox; *.example templates stay tracked
+.env*
+!.env*.example
