@@ -1,39 +1,39 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.1.0
-current_phase: 4
-current_phase_name: Webhooks
+current_phase: 5
+current_phase_name: Sandbox Verification & Release
 status: planning
-stopped_at: Phase 3 complete, ready to plan Phase 4
-last_updated: "2026-12-12T17:00:17.837Z"
-last_activity: 2026-12-12
-last_activity_desc: Phase 3 complete, transitioned to Phase 4
-state_head: 645bb3796111c2a5b01727ae66608ea120620f6d
+stopped_at: Phase 4 complete, ready to plan Phase 5
+last_updated: "2026-12-13T08:02:54.149Z"
+last_activity: 2026-12-13
+last_activity_desc: Phase 4 complete, transitioned to Phase 5
+state_head: dafad65093188eb0ee72e31bd7d3aa01e86a3549
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 0
   completed_plans: 0
-  percent: 60
+  percent: 80
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-12)
+See: .planning/PROJECT.md (updated 2026-12-13)
 
 **Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
-**Current focus:** Phase 4 (Webhooks), built via `/factory` (queued; HOOK-01 merged in another session). Phases 1–3 are complete and verified. Phase 3 hardening (WR-01..03, T-03-10) merged in 4b77d29; remaining low findings are tracked in 03-REVIEW-DISPOSITION.md and 03-SECURITY.md
+**Current focus:** Phase 5 (Sandbox Verification & Release). Every Phase 5 requirement is merged via `/factory` (QUAL-04 in b52571f); what remains is its verification, the live sandbox run and the human-only `v0.1.0` tag. Phases 1–4 are complete and verified. Phase 4 findings (WR-01, WR-02/T-04-29 and lows) are open in 04-REVIEW-DISPOSITION.md and 04-SECURITY.md
 
 ## Current Position
 
-Phase: 4 of 5 (Webhooks)
+Phase: 5 of 5 (Sandbox Verification & Release)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-12 — Phase 3 complete, transitioned to Phase 4
+Last activity: 2026-12-13 — Phase 4 complete, transitioned to Phase 5
 
-Progress: [██████░░░░] 60% (3 of 5 phases)
+Progress: [████████░░] 80% (4 of 5 phases)
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Progress: [██████░░░░] 60% (3 of 5 phases)
 | 1 | 0 | - | - |
 | 2 | 0 | - | - |
 | 3 | 0 | - | - |
+| 4 | 0 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -76,6 +77,7 @@ Recent decisions affecting current work:
 - [Phase 1 / HELP-02]: `IBAN.Valid()` accepts only normalized values; callers use `NormalizeIBAN(s).Valid()`. The name `IBAN` is the string type (D-15); the Phase 2 resource model is `IBANDetails`. (job 014)
 - [Phase 2]: Endpoint methods stay directly on `*Client` (confirms AUTH-06). One `Profile` type with a typed `Kind`; no list-verifications call (read `GetProfile(...).Verifications`). Both accepted in UAT.
 - [Phase 3]: Order builders validate nothing (caller validates before signing); the short IBAN form needs `Valid()`; `PlaceOrder` returns the sent id on every path, never retries, and sets `DecodeError` when the body doesn't echo that id. Re-placement must reuse `result.ID`. (jobs 031, 042, approved by user)
+- [Phase 4]: Webhook tolerance and dedup are opt-in (off by default) and handlers must be idempotent; with a dedup store set, a non-digit `webhook-timestamp` gets 401 and a failed `Mark` answers 500 so the delivery is retried. `webhook.Sign` shares `decodeSecret`/`sign` with the verifier. (jobs 043, 044, approved by user)
 - [Phase 2 / IBAN-01, ADDR-01]: `RequestIBAN` and `LinkAddress` report 201/202/304 as typed outcomes, one request each; the link message is the constant `LinkAddressMessage`, never caller-supplied.
 
 ### Pending Todos
@@ -94,7 +96,8 @@ None yet.
 - [v0.1.0 / AUTH-03, D-02]: `Exchange` returns `*oauth2.Token`, which prints access and refresh tokens with `%v`; the SDK cannot redact that type. Accepted for now (godoc warns callers); revisit before tagging v0.1.0 whether to return a redacting wrapper. (job 009, approved by user)
 - [v2 / RTRY-01]: `RetryAfter` has no upper cap; any future retry transport must cap it before sleeping. (factory review, job 004)
 - [Phase 5 / sandbox, from Phase 3]: Confirm that Monerium stores and honours the client order `id`: place an order with a known id, `GetOrder(id)` finds it, and a second POST with the same id does not create a second order. The SDK's "re-place with `result.ID`, never a fresh id" recovery and `PlaceOrder`'s id-echo check (job 042) depend on it; if Monerium answers with its own id, every successful `PlaceOrder` sets `DecodeError`. Also confirm the redeem timestamp format (RFC3339 UTC, caller's seconds kept, sub-seconds dropped) and that `AddOrderPayment` is accepted once per order. (03-VERIFICATION human item 1, 03-SECURITY T-03-10)
-- [Phase 4]: Research recommended. Open questions: whether the signing input is "minified JSON" or the raw body, the multi-signature separator, and whether retries refresh `webhook-timestamp`. The last one decides the tolerance default (off for v0.1.0).
+- [Phase 5 / sandbox, from Phase 4]: Confirm a real Monerium delivery matches what Phase 4 tests against the Standard Webhooks vector: the `webhook-id`/`webhook-timestamp`/`webhook-signature` headers, signing input `id.timestamp.body` over the raw body, space-separated `v1,` signatures. Also check whether retries refresh `webhook-timestamp`, which decides whether to recommend `WithTolerance`. (04-VERIFICATION deferred item, 04-SECURITY AR-04-01)
+- [Phase 4 follow-up, before v0.1.0]: WR-02/T-04-29: `%d`, `%o` and `%b` print the `Verifier` key and the subscription `Secret` (same gap in Phase 1 `Credentials`, `AuthCodeRequest`, `ShareProfileKYCRequest`); this breaks the "never log secrets" constraint, and the `%d` check in `webhook/redact_test.go` never runs. WR-01: `handleOnce` passes the request context to `store.Mark`; use `context.WithoutCancel`. Still open and low: T-04-30, T-04-31, IN-01..06. (04-REVIEW-DISPOSITION.md, 04-SECURITY.md)
 - [Phase 5 / sandbox checks]: (a) does `/auth/token` need the v2 `Accept` header, and is `AuthStyleInParams` accepted (token requests send neither the v2 `Accept` nor the SDK `User-Agent`)? (b) do the `authorization_code` and `refresh_token` grants require `client_secret`? If so, add it in `exchange.go`/`user.go` and to the scrubbed secrets. (c) does `/auth` still honour `address`, `signature`, `chain`? (d) is the request-ID header `X-Request-Id`? (jobs 004, 006, 008, 009, 010)
 - [Phase 5]: Research recommended. The sandbox profile approval flow is needed for the IBAN and order tests. Sandbox findings may require fixes in earlier phases (insert decimal phases if needed).
 
@@ -108,6 +111,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T17:05:00Z
-Stopped at: Phase 3 complete, ready to plan Phase 4
+Last session: 2026-12-13T08:03:27Z
+Stopped at: Phase 4 complete, ready to plan Phase 5
 Resume file: None

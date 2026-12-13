@@ -21,7 +21,7 @@
     {
       "number": "4",
       "name": "Webhooks",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "5",
@@ -31,8 +31,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 4)",
-    "reason": "Phase 4 of 5 — needs a plan"
+    "label": "Advance to the next step (plan phase 5)",
+    "reason": "Phase 5 of 5 — needs a plan"
   },
-  "updated_at": "2026-12-12T17:00:17.846Z"
+  "updated_at": "2026-12-13T08:02:54.188Z"
 }

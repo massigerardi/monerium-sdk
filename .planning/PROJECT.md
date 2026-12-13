@@ -21,6 +21,7 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 - ✓ Addresses: link with Monerium's fixed ownership message, list and get; balances, tokens and pending signatures — Phase 2
 - ✓ IBANs: request (created / pending / not modified), list, get and move — Phase 2
 - ✓ Orders: redeem and cross-chain message builders (one value object for the signed text and the body), `PlaceOrder` with a client-generated id returned on every path and no POST retries, list/get orders, order payments, issue orders and adding payments — Phase 3
+- ✓ Webhooks: subscription list/create/update with `NewWebhookSecret`; Standard Webhooks HMAC verification in constant time (`webhook.NewVerifier`) and `webhook.Sign` for tests; typed events (`webhook.Parse` with order, profile and IBAN accessors; unknown types tolerated); drop-in `webhook.Handler` (1 MiB limit, verify before parse, synchronous ack); opt-in dedup store and timestamp tolerance — Phase 4
 
 ### Active
 
@@ -74,7 +75,7 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 | Sandbox tests in a nested module with go-ethereum | Real signing for integration tests without polluting the root go.mod | — Pending |
 | Caller signs; the SDK only builds messages | No go-ethereum dependency, and keys stay out of the library | — Pending |
 | Allow `golang.org/x/oauth2` | Proven token caching and refresh instead of a hand-rolled version | — Pending |
-| Webhooks: CRUD, verification and typed events | Receiving webhooks safely is where integrations most often go wrong | — Pending |
+| Webhooks: CRUD, verification and typed events | Receiving webhooks safely is where integrations most often go wrong | ✓ Good (Phase 4) |
 | Public OSS module | Fills the gap left by the lack of an official Go SDK | — Pending |
 | Endpoint methods directly on `*Client`, no per-resource services | One pattern from AUTH-06 through all of Phase 2; simple surface for callers | ✓ Good (Phase 2) |
 | One `Profile` type with a typed `Kind`, not separate personal/corporate types | The spec's two variants have identical fields; separate Go types would be copies | ✓ Good (accepted in Phase 2 UAT) |
@@ -82,6 +83,8 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 | Order builders validate nothing; the caller validates amount, IBAN and address before signing | Keeps builders pure and the signed text equal to the body; Monerium compares the two | ✓ Good (Phase 3, job 031) |
 | Short IBAN in redeem messages only for a valid IBAN, else the full normalized IBAN | A malformed IBAN must not look clean in the signed text (Phase 1 R-05 condition) | ✓ Good (Phase 3, job 042) |
 | `PlaceOrder` flags a 2xx body that doesn't echo the sent id as `DecodeError`, never as an error | Early warning if Monerium ignores client ids, without inviting a re-post | — Pending (Phase 5 sandbox check) |
+| Webhook tolerance and dedup are opt-in, off by default; handlers must be idempotent | Unconfirmed whether Monerium's retries refresh `webhook-timestamp`; `Seen`/`Mark` are not atomic and a failed `Mark` answers 500 | — Pending (Phase 5 sandbox check) |
+| With a dedup store set, a `webhook-timestamp` that isn't all digits gets 401 | Stops a dot-shifted `webhook-id` from producing a fresh dedup key | ✓ Good (Phase 4, job 043) |
 
 ## Evolution
 
@@ -101,4 +104,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-12 after Phase 3*
+*Last updated: 2026-12-13 after Phase 4*
