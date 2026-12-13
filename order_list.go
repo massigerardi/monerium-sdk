@@ -10,7 +10,10 @@ import (
 // ListOrdersOptions filters the orders [Client.ListOrders] returns. A
 // zero-value field does not filter.
 type ListOrdersOptions struct {
-	// Address returns only orders for this wallet address.
+	// Address returns only orders for this wallet address. The sandbox has
+	// been observed to return no orders for this filter, with the address
+	// checksummed or lowercase, even when the address has orders; filter by
+	// Profile instead.
 	Address string
 	// TxHash returns only orders with this on-chain transaction hash.
 	TxHash string
@@ -35,6 +38,11 @@ type orderList struct {
 // Monerium has been reported to return no orders for the placed and pending
 // state filters, so track in-flight orders by ID with [Client.GetOrder] and
 // the order webhooks.
+//
+// The sandbox has also returned no orders for the address filter, even when
+// the address has orders, and an unfiltered list may be capped and miss
+// recent orders. Filter by Profile instead, and look single orders up by ID
+// with [Client.GetOrder].
 func (c *Client) ListOrders(ctx context.Context, opts *ListOrdersOptions) ([]Order, error) {
 	var out orderList
 	if err := c.do(ctx, http.MethodGet, "/orders", opts.query(), nil, &out); err != nil {

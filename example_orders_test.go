@@ -121,7 +121,7 @@ func ExampleClient_ListOrders() {
 		log.Fatal(err)
 	}
 	orders, err := client.ListOrders(context.Background(), &monerium.ListOrdersOptions{
-		Address: "0x-your-linked-wallet-address",
+		Profile: "your-profile-id",
 		State:   monerium.OrderStateProcessed,
 	})
 	if err != nil {

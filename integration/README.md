@@ -9,9 +9,9 @@ This directory is a separate Go module with opt-in tests that run the SDK agains
 | `TestSignMessage` | The EIP-191 `personal_sign` helper: format, V of 27 or 28, and that the signature recovers the signer's address. Offline, needs no variables. |
 | `TestAuthContext` | Partner `client_credentials` auth: `AuthContext` returns a user ID. |
 | `TestLinkAddress` | Links a freshly generated address with a go-ethereum signature (`LinkAddress`) and reads it back (`GetAddress`). |
-| `TestRequestIBAN` | `RequestIBAN` for the test wallet succeeds as created, pending or not modified. |
-| `TestRedeemOrder` | Places a signed EUR 1 redeem order (`PlaceOrder` of `RedeemOrder.Request`), checks Monerium echoes the order ID, reads it with `GetOrder`, and places it again with the same ID, which Monerium must either refuse with a 4xx or answer with the same order. It then checks that the address's order list holds exactly one order with that ID; other orders on the wallet do not matter. |
-| `TestWebhookDelivery` | Serves `webhook.Handler` locally, subscribes to `order.created` and `order.updated` (`CreateWebhookSubscription`), places a signed redeem order, and waits for a verified delivery about it. The subscription is set to inactive afterwards; the API has no delete. |
+| `TestRequestIBAN` | `RequestIBAN` for the test wallet succeeds as created, pending or not modified. Not modified covers both a 304 and the sandbox's 400 "IBAN already requested or provisioned" answer for a profile that already has an IBAN. |
+| `TestRedeemOrder` | Places a signed EUR 1 redeem order (`PlaceOrder` of `RedeemOrder.Request`), checks Monerium echoes the order ID, reads it with `GetOrder`, and places it again with the same ID, which Monerium must either refuse with a 4xx or answer with the same order. It then checks that the order's profile list (`ListOrders` filtered by the profile `GetOrder` returns, not by address, which the sandbox answers with no orders) holds exactly one order with that ID; other orders on the profile do not matter. |
+| `TestWebhookDelivery` | Serves `webhook.Handler` locally, subscribes to `order.created` and `order.updated` (`CreateWebhookSubscription`), places a signed EUR 2 redeem order, so its signed message differs from `TestRedeemOrder`'s and Monerium does not refuse it as a "Duplicate order", and waits for a verified delivery about it. The subscription is set to inactive afterwards; the API has no delete. |
 
 The IBAN, redeem and webhook tests first link the test wallet's address on `MONERIUM_CHAIN` if `GetAddress` does not find it.
 
@@ -32,7 +32,7 @@ Each test skips, naming the missing variables, unless every variable it needs is
 ## Sandbox preconditions
 
 - The sandbox app's default profile is approved. The tests send no profile, so Monerium acts on that profile, and IBANs and orders need it approved. The app must also be allowed to manage webhook subscriptions.
-- The wallet of `MONERIUM_PRIVATE_KEY` holds at least about 3 EURe on `MONERIUM_CHAIN`. One full run sends three 1 EUR redeem POSTs: two in `TestRedeemOrder` (the second reuses the first order's ID) and one in `TestWebhookDelivery`.
+- The wallet of `MONERIUM_PRIVATE_KEY` holds at least about 4 EURe on `MONERIUM_CHAIN`. One full run sends three redeem POSTs: two 1 EUR POSTs in `TestRedeemOrder` (the second reuses the first order's ID and is refused) and one 2 EUR POST in `TestWebhookDelivery`.
 - A tunnel (for example ngrok or cloudflared) forwards `MONERIUM_WEBHOOK_URL`, and every path below it, to `MONERIUM_WEBHOOK_LISTEN_ADDR`.
 
 Each run leaves behind one newly linked address (from `TestLinkAddress`) and one inactive webhook subscription.

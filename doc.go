@@ -131,8 +131,10 @@
 //
 // [Client.RequestIBAN] requests an EUR IBAN for a linked address on a chain.
 // Its [IBANRequestResult]'s Outcome tells created, pending (202, finished
-// through the iban.updated webhook) and not modified (304, the profile
-// already has an IBAN) apart; the 304 is a result, not an error.
+// through the iban.updated webhook) and not modified (304, or the sandbox's
+// 400 "IBAN already requested or provisioned": the profile already has an
+// IBAN) apart; both are a result, not an error. The 400 is recognised by
+// Monerium's message text.
 // [Client.ListIBANs] lists IBANs, optionally filtered by profile and chain
 // with [ListIBANsOptions], and [Client.GetIBAN] gets one; both return
 // [IBANDetails] values with the address and chain each IBAN routes incoming
