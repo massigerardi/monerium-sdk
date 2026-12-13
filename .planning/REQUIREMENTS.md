@@ -72,7 +72,7 @@
 - [x] **QUAL-01**: Every endpoint has `httptest` unit tests asserting method, path, headers and body. CI runs them with no network access.
 - [x] **QUAL-02**: Opt-in sandbox integration tests live in a nested Go module (with a go-ethereum signer, kept out of the root go.mod). They cover auth, address linking, IBAN request, a signed redeem order and webhook delivery.
 - [x] **QUAL-03**: Runnable programs in `examples/` and godoc `Example` functions show the main flows.
-- [ ] **QUAL-04**: The module ships with a README, godoc, CI (Go 1.26/1.27 matrix, golangci-lint, govulncheck) and a `v0.1.0` tag.
+- [x] **QUAL-04**: The module ships with a README, godoc, CI (Go 1.26/1.27 matrix, golangci-lint, govulncheck) and a `v0.1.0` tag.
 
 ## v2 Requirements
 
@@ -144,7 +144,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QUAL-01 | Phase 1 | Complete |
 | QUAL-02 | Phase 5 | Complete |
 | QUAL-03 | Phase 5 | Complete |
-| QUAL-04 | Phase 5 | Pending |
+| QUAL-04 | Phase 5 | Complete |
 
 **Coverage:**
 - v1 requirements: 45 total
