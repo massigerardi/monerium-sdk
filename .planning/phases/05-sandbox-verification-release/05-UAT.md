@@ -3,7 +3,7 @@ status: complete
 phase: 05-sandbox-verification-release
 source: ROADMAP.md Phase 5 success criteria (built via /factory jobs 045, 046, 047, 048; no SUMMARY.md files; MVP user-flow framing and automated UI verification skipped, same decision as Phases 1-4: library with no UI). Criterion 1 split into offline (test 1) and live sandbox (test 2); criterion 4 split into docs/CI (test 5) and the v0.1.0 tag (test 6).
 started: 2026-12-13T08:34:20Z
-updated: 2026-12-13T09:13:20Z
+updated: 2026-12-13T15:00:00Z
 ---
 
 ## Current Test
@@ -19,6 +19,7 @@ result: pass
 ### 2. Live sandbox suite passes end to end
 expected: With the variables from integration/README.md set (sandbox client ID/secret, chain, funded test-only wallet key, redeem IBAN, webhook URL tunnelled to the listen address), `cd integration && go test -count=1 -v ./...` authenticates, links the address, requests an IBAN, places a signed redeem order that Monerium accepts (the reply echoes the client order id, GetOrder(id) finds it, a second POST with the same id creates no second order) and receives a verified webhook. All tests PASS, none skip.
 result: pass
+note: Re-run 2026-12-13 at 69ceeab (after job 050) failed 3 of 6: the sandbox answers a repeat IBAN request with 400 "IBAN already requested or provisioned" (not 304), the ListOrders address filter returns no orders, and Monerium rejects a second order with the same signed message as "Duplicate order" even with a new id. Job 051 fixed these (merged c3830a5). Re-run at c3830a5: all six tests PASS, none skip (TestRequestIBAN outcome notModified; TestRedeemOrder's same-id and profile-list checks pass; webhook delivered). Monerium honours the client order id.
 
 ### 3. Test your own code against the moneriumtest fake server
 expected: Following the moneriumtest package docs/example, a developer starts the fake server, passes its URL to NewClient, and their code receives Monerium-shaped responses (e.g. profiles, orders) and typed errors without any network or credentials. `go test ./moneriumtest/` passes.
