@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A public, idiomatic Go SDK for the Monerium v2 API, published as `github.com/massigerardi/monerium-sdk`. It lets a Go backend, acting as a Monerium partner (OAuth2 `client_credentials`) or on behalf of users who approved it through Monerium's authorization-code flow, do everything the API offers: profiles, linked addresses, IBANs, orders (issue and redeem), balances, tokens and webhooks. It also gives callers helpers to build signature messages and to receive webhooks safely. The first consumer is the blinx/Ambulando backend: users approve blinx to access their Monerium account and do their KYC inside that flow. The module is open-source for anyone else who needs Monerium in Go.
+A public, idiomatic Go SDK for the Monerium v2 API, published as `github.com/massigerardi/monerium-sdk`. It lets a Go backend, acting as a Monerium partner (OAuth2 `client_credentials`) or on behalf of users who approved it through Monerium's authorization-code flow, do everything the API offers: profiles, linked addresses, IBANs, orders (issue and redeem), balances, tokens and webhooks. It also gives callers helpers to build signature messages and to receive webhooks safely. The first consumer is the blinx/Ambulando backend: users approve blinx to access their Monerium account and do their KYC inside that flow. The module is open-source for anyone else who needs Monerium in Go. Milestone v0.1.0 delivered the full API surface and proved it against Monerium's sandbox; the tagged `v0.1.0`/`v0.1.1` versions are retracted until the SDK is production-tested by Ambulando, so there is no installable release yet.
 
 ## Core Value
 
@@ -22,20 +22,16 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 - ✓ IBANs: request (created / pending / not modified), list, get and move — Phase 2
 - ✓ Orders: redeem and cross-chain message builders (one value object for the signed text and the body), `PlaceOrder` with a client-generated id returned on every path and no POST retries, list/get orders, order payments, issue orders and adding payments — Phase 3
 - ✓ Webhooks: subscription list/create/update with `NewWebhookSecret`; Standard Webhooks HMAC verification in constant time (`webhook.NewVerifier`) and `webhook.Sign` for tests; typed events (`webhook.Parse` with order, profile and IBAN accessors; unknown types tolerated); drop-in `webhook.Handler` (1 MiB limit, verify before parse, synchronous ack); opt-in dedup store and timestamp tolerance — Phase 4
+- ✓ Full Monerium v2 coverage with typed models, v2 `Accept` headers, typed list filters (no pagination), `context.Context` on every call, `httptest` unit tests with no network in CI — v0.1.0
 - ✓ Sandbox verification and release: opt-in live sandbox suite in a nested module (auth, address link, IBAN, signed redeem order, webhook delivery) passing against Monerium's sandbox; `moneriumtest` fake server; runnable examples and godoc Examples; README, godoc and CI (Go 1.26/1.27, golangci-lint, govulncheck). `v0.1.0` was tagged after the sandbox pass, then retracted with `v0.1.1` until production-tested — Phase 5
 
 ### Active
 
-- [ ] Full Monerium v2 API coverage: profiles, addresses, IBANs, orders, balances, tokens, signatures, webhook subscriptions, plus any other v2 resources found during research
-- [ ] Typed request/response models with correct JSON mapping and v2 versioned `Accept` headers
-- [ ] List endpoints take typed filter options and return complete typed lists (the v2 API has no pagination)
-- [ ] `context.Context` on every call
-- [ ] Signature message builders for linking addresses and placing redeem orders (the library builds the exact message; the caller signs)
-- [ ] Webhook receiving: signature verification, typed event parsing, and an `http.Handler` helper
-- [ ] Unit tests for every endpoint using `httptest`, with no network in CI
-- [ ] Opt-in sandbox integration tests (env var / build tag gated)
-- [ ] Runnable examples (`examples/`) and godoc `Example` functions
-- [ ] Public-module polish: README, godoc, CI (test, vet, lint), semver tags
+Next milestone (not yet defined; start with `/gsd-new-milestone`):
+
+- [ ] Production adoption by the blinx/Ambulando backend, then the first real release (`v0.1.2` or later, keeping `retract [v0.1.0, v0.1.1]` in go.mod)
+- [ ] Sandbox checks still unconfirmed: `/auth/token` header and auth-style needs, whether the `authorization_code`/`refresh_token` grants need `client_secret`, whether `/auth` still honours `address`/`signature`/`chain`, the request-ID header name, redeem timestamp details, `AddOrderPayment` once per order, and whether webhook retries refresh `webhook-timestamp`
+- [ ] Open low-severity review and security findings from phases 1–5 (see the REVIEW-DISPOSITION.md and SECURITY.md files under `.planning/milestones/v0.1.0-phases/`)
 
 ### Out of Scope
 
@@ -53,7 +49,8 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 - Environments: sandbox (`api.monerium.dev`) for development and integration tests, and production (`api.monerium.app`).
 - First consumer: the blinx/Ambulando backend. Users approve blinx through Monerium's authorization-code flow and do their KYC there; partner-level calls such as webhooks use client credentials.
 - Research (2026-12-11, `.planning/research/`): no maintained Go v2 SDK exists, since `monerium/go-sdk` is v1 and abandoned. Key risks: the exact signature message, `POST /orders` returning 202 without an id, enum renames, and webhook verification.
-- Repo is greenfield: only a LICENSE and an initial commit.
+- Current state (2026-12-13, milestone v0.1.0 complete): about 6,200 lines of Go library code and 12,100 lines of tests in 139 Go files; stdlib plus `golang.org/x/oauth2` in the root module, go-ethereum only in the nested `integration/` module. Built in 51 factory jobs over 5 phases (2026-12-11 → 2026-12-13). The live sandbox suite passes 6/6; CI passes on Go 1.26 and 1.27 with lint and govulncheck.
+- Sandbox behaviour learned in Phase 5: Monerium honours the client order id; a repeat IBAN request answers 400 "IBAN already requested or provisioned" rather than 304; the `ListOrders` address filter returns nothing (filter by profile); a second order with the same signed message is refused as "Duplicate order" even with a new id.
 
 ## Constraints
 
@@ -68,16 +65,16 @@ A Go backend can authenticate (as partner or on behalf of a user) and move money
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Build phases with the `/factory` skill | The user wants the spec → build → review → approve loop with its review lenses | — Pending |
-| Auth code + PKCE and `client_credentials` both in v1 | Users approve blinx via the auth-code flow (where they do KYC); partner calls use client credentials. Changed from "client creds only" during requirements | — Pending |
-| Caller persists tokens, SDK refreshes | Keeps storage out of the library; a refresh callback lets the caller save the new token | — Pending |
-| Environment is a required `NewClient` argument | A money-moving library must not silently default to production or sandbox | — Pending |
-| No pagination helpers; no POST retries | The v2 API has no pagination; POST has no idempotency key | — Pending |
+| Build phases with the `/factory` skill | The user wants the spec → build → review → approve loop with its review lenses | ✓ Good (51 jobs, v0.1.0) |
+| Auth code + PKCE and `client_credentials` both in v1 | Users approve blinx via the auth-code flow (where they do KYC); partner calls use client credentials. Changed from "client creds only" during requirements | ✓ Good (v0.1.0; client credentials proven in the sandbox) |
+| Caller persists tokens, SDK refreshes | Keeps storage out of the library; a refresh callback lets the caller save the new token | ✓ Good (v0.1.0) |
+| Environment is a required `NewClient` argument | A money-moving library must not silently default to production or sandbox | ✓ Good (v0.1.0) |
+| No pagination helpers; no POST retries | The v2 API has no pagination; POST has no idempotency key | ✓ Good (v0.1.0; the sandbox refuses a same-id re-POST, so re-placing with `result.ID` is safe) |
 | Sandbox tests in a nested module with go-ethereum | Real signing for integration tests without polluting the root go.mod | ✓ Good (Phase 5) |
-| Caller signs; the SDK only builds messages | No go-ethereum dependency, and keys stay out of the library | — Pending |
-| Allow `golang.org/x/oauth2` | Proven token caching and refresh instead of a hand-rolled version | — Pending |
+| Caller signs; the SDK only builds messages | No go-ethereum dependency, and keys stay out of the library | ✓ Good (v0.1.0; sandbox accepted SDK-built messages signed by the caller) |
+| Allow `golang.org/x/oauth2` | Proven token caching and refresh instead of a hand-rolled version | ✓ Good (v0.1.0) |
 | Webhooks: CRUD, verification and typed events | Receiving webhooks safely is where integrations most often go wrong | ✓ Good (Phase 4) |
-| Public OSS module | Fills the gap left by the lack of an official Go SDK | — Pending |
+| Public OSS module | Fills the gap left by the lack of an official Go SDK | — Pending (repo public; v0.1.0/v0.1.1 retracted until production-tested) |
 | Endpoint methods directly on `*Client`, no per-resource services | One pattern from AUTH-06 through all of Phase 2; simple surface for callers | ✓ Good (Phase 2) |
 | One `Profile` type with a typed `Kind`, not separate personal/corporate types | The spec's two variants have identical fields; separate Go types would be copies | ✓ Good (accepted in Phase 2 UAT) |
 | No list-verifications call; callers read `GetProfile(...).Verifications` | Monerium exposes only a PATCH that submits verifications | ✓ Good (accepted in Phase 2 UAT) |
@@ -107,4 +104,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-13 after Phase 5*
+*Last updated: 2026-12-13 after v0.1.0 milestone*

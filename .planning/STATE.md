@@ -1,20 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.1.0
-current_phase: 5
-current_phase_name: Sandbox Verification & Release
-status: completed
-stopped_at: Phase 5 complete — all phases complete
-last_updated: "2026-12-13T11:03:29.787Z"
+status: Awaiting next milestone
+stopped_at: Milestone v0.1.0 complete — awaiting next milestone
+last_updated: "2026-12-13T11:22:07.713Z"
 last_activity: 2026-12-13
-last_activity_desc: Phase 5 complete
-state_head: 8fc15c3fa7080203816de58594a2c4d650b511fd
+last_activity_desc: Milestone v0.1.0 completed and archived
+state_head: 48a75e16e049edce00ae44d89189ccac24f968bc
 progress:
   total_phases: 5
   completed_phases: 5
   total_plans: 0
   completed_plans: 0
-  percent: 100
+current_phase: 5
+current_phase_name: Sandbox Verification & Release
 ---
 
 # Project State
@@ -24,16 +23,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-13)
 
 **Core value:** A Go backend can authenticate (as partner or on behalf of a user) and move money end to end through Monerium (link an address, get an IBAN, place and track orders), with correct types, against sandbox and production.
-**Current focus:** All 5 phases complete and verified (Phase 5 passed 4/4, one owner override for the retracted `v0.1.0`). Next: `/gsd-complete-milestone`. No installable release exists: `v0.1.0`/`v0.1.1` are retracted until the SDK is production-tested by Ambulando; the first real release is `v0.1.2` or later.
+**Current focus:** Planning the next milestone (`/gsd-new-milestone`). Milestone v0.1.0 is complete and archived in `.planning/milestones/` (all 5 phases re-verified at 48a75e1). No installable release exists: `v0.1.0`/`v0.1.1` are retracted until the SDK is production-tested by Ambulando; the first real release is `v0.1.2` or later.
 
 ## Current Position
 
-Phase: 5 of 5 (Sandbox Verification & Release)
-Plan: —
-Status: All phases complete
-Last activity: 2026-12-13 — Phase 5 complete
 
-Progress: [██████████] 100% (5 of 5 phases)
+Phase: Milestone v0.1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-13 — Milestone v0.1.0 completed and archived
 
 ## Performance Metrics
 
@@ -95,11 +93,11 @@ None yet.
 - [Phase 2 follow-up]: Still open and low: T-02-07 (server-echoed Sumsub token in `*APIError` text), T-02-17 (empty 2xx body decodes to a zero value), T-02-19 (link-signature replay guidance), IN-01 (doc contradiction), IN-05 query-helper duplication.
 - [Phase 1 follow-up / AUTH-04]: `userTokenSource` holds its lock across the refresh and the caller's `RefreshFunc`, with no deadline; a hung callback blocks every call on that user client. Document in the `ForUser`/`RefreshFunc` godoc that callers must bound the callback with their own deadline, and must not put tokens in the callback's error text (passed through verbatim). (factory security review, job 010)
 - [Phase 1 follow-up / CORE-04 bug]: `unwrapURLError` (`request.go`) strips the outer layers of any error wrapping a `*url.Error`. A `RefreshFunc` or custom `TokenSource` error that wraps a `*url.Error` loses its wrapper and the caller's own error, so `errors.Is` on it fails. Only unwrap `*url.Error` values produced by the SDK's own transport. (factory security review, job 010)
-- [Phase 5 / QUAL-04]: CI hardening: add `persist-credentials: false` to `actions/checkout` and pin actions by commit SHA. First GitHub run (run 48964385069, 2026-12-12) passed on Go 1.26.12 and 1.27.5 with `outbound network is blocked` logged. Also from the Phase 1 code review/security audit: add `timeout-minutes` (WR-06) and govulncheck (01-SECURITY.md R-03, accepted by user: deferred to Phase 5). (factory security review and approver, job 015)
+- [CI hardening, from QUAL-04]: Still open: `persist-credentials: false` on `actions/checkout` and pinning actions by commit SHA. Done: `timeout-minutes` (job 050) and govulncheck (vuln job).
 - [v0.1.0 / AUTH-03, D-02]: `Exchange` returns `*oauth2.Token`, which prints access and refresh tokens with `%v`; the SDK cannot redact that type. Accepted for now (godoc warns callers); revisit before tagging v0.1.0 whether to return a redacting wrapper. (job 009, approved by user)
 - [v2 / RTRY-01]: `RetryAfter` has no upper cap; any future retry transport must cap it before sleeping. (factory review, job 004)
 - [Phase 5 / sandbox, from Phase 3]: RESOLVED for the client order id (job 051 run: honoured, same-id re-POST refused). Still unconfirmed: the redeem timestamp format details and that `AddOrderPayment` is accepted once per order. Original note: Confirm that Monerium stores and honours the client order `id`: place an order with a known id, `GetOrder(id)` finds it, and a second POST with the same id does not create a second order. The SDK's "re-place with `result.ID`, never a fresh id" recovery and `PlaceOrder`'s id-echo check (job 042) depend on it; if Monerium answers with its own id, every successful `PlaceOrder` sets `DecodeError`. Also confirm the redeem timestamp format (RFC3339 UTC, caller's seconds kept, sub-seconds dropped) and that `AddOrderPayment` is accepted once per order. (03-VERIFICATION human item 1, 03-SECURITY T-03-10)
-- [Phase 5 / sandbox, from Phase 4]: Confirm a real Monerium delivery matches what Phase 4 tests against the Standard Webhooks vector: the `webhook-id`/`webhook-timestamp`/`webhook-signature` headers, signing input `id.timestamp.body` over the raw body, space-separated `v1,` signatures. Also check whether retries refresh `webhook-timestamp`, which decides whether to recommend `WithTolerance`. (04-VERIFICATION deferred item, 04-SECURITY AR-04-01)
+- [Webhooks, from Phase 4]: RESOLVED: a real sandbox delivery verified through `webhook.Handler` (Phase 5 sandbox run). Still open: whether retries refresh `webhook-timestamp`, which decides whether to recommend `WithTolerance`.
 - [Phase 4 follow-up]: WR-01 and WR-02/T-04-29 fixed by factory job 049 (b40ac51). Still open and low: T-04-30 (secret echoed in `*APIError`), T-04-31 (nil options panic), IN-01..06, and a docs note that `DedupStore.Mark` now runs without cancellation so stores should set their own deadline. (04-REVIEW-DISPOSITION.md, 04-SECURITY.md)
 - [Phase 5 / sandbox checks]: (a) does `/auth/token` need the v2 `Accept` header, and is `AuthStyleInParams` accepted (token requests send neither the v2 `Accept` nor the SDK `User-Agent`)? (b) do the `authorization_code` and `refresh_token` grants require `client_secret`? If so, add it in `exchange.go`/`user.go` and to the scrubbed secrets. (c) does `/auth` still honour `address`, `signature`, `chain`? (d) is the request-ID header `X-Request-Id`? (jobs 004, 006, 008, 009, 010)
 - [Phase 5 follow-up]: Still open and low: T-05-05, T-05-12, T-05-14, T-05-20, T-05-21, T-05-25, T-05-30 (05-SECURITY.md) and IN-01..07 (05-REVIEW-DISPOSITION.md). Verifier advisory: `TestRedeemOrder` assumes the profile's order list includes the newest order; each run adds ~3 sandbox orders, so a capped list could eventually fail it without an SDK bug.
@@ -115,5 +113,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-13T08:03:27Z
-Stopped at: Phase 5 complete — all phases complete
+Stopped at: Milestone v0.1.0 complete — awaiting next milestone
 Resume file: None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone
