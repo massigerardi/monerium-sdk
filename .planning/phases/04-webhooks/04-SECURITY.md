@@ -60,7 +60,7 @@ created: "2026-12-13"
 | T-04-26 | S/D | Tolerance bypass (sign, overflow, non-integer) or checked before auth | medium | mitigate | Digits-only parse, symmetric window, checked after signature match (`tolerance.go:35-56`, `verifier.go:99-102`); `TestToleranceStrictInteger`, `TestToleranceWindow`, `TestToleranceHandler` | closed |
 | T-04-27 | T | `webhook.Sign` drifts from the verifier | low | mitigate | Reuses `decodeSecret` and `sign` (`sign.go:17-22`); one `hmac.New`, one `DecodeString`; `TestSignKnownAnswer` | closed |
 | T-04-28 | D | Nil `handle` panics per request | low | transfer | Caller responsibility, documented (`handler.go:40`); `net/http` recovers per request | closed |
-| T-04-29 | I | Numeric format verbs (`%d`, `%o`, `%b`) bypass redaction and print the HMAC key bytes / secret | low | mitigate | Implement `fmt.Formatter` or test numeric verbs (`webhook/verifier.go:138-154`, `redact.go:74-92`; same gap in Phase 1 `Credentials`, `AuthCodeRequest`, `ShareProfileKYCRequest`) | open — below high threshold (non-blocking) |
+| T-04-29 | I | Numeric format verbs (`%d`, `%o`, `%b`) bypass redaction and print the HMAC key bytes / secret | low | mitigate | Value-receiver `Format` on `webhook.Verifier`, `CreateWebhookSubscriptionRequest`, `Credentials`, `AuthCodeRequest` and `ShareProfileKYCRequest`: `%#v` writes `GoString()`, every other verb writes the redacted `String()`; tests format 17 verbs by value and pointer and fail on the raw or verb-formatted secret (`redact_format_test.go`, `webhook/redact_test.go`) (b40ac51, job 049) | closed |
 | T-04-30 | I | Monerium echoing the secret in a create error body would put it in `*APIError` | low | mitigate | Scrub `req.Secret` from the returned `*APIError`, like `sanitizeRetrieveError` (`webhooks.go:98-104`, `errors.go:99-101`, `redact.go:112-137`) | open — below high threshold (non-blocking) |
 | T-04-31 | D | Nil `VerifierOption` / `HandlerOption` panics at construction | low | mitigate | Skip nil options or document the panic (`webhook/verifier.go:49-51`, `webhook/handler.go:51-53`) | open — below high threshold (non-blocking) |
 
@@ -70,10 +70,11 @@ created: "2026-12-13"
 
 **Auditor notes**
 
-1. **Replay in the default setup (T-04-07):** the blinx/Ambulando receiver should enable both `WithDedupStore` and `WithTolerance` once the Phase 5 sandbox run confirms how retry timestamps behave. Raise T-04-07 to high if the blinx order handlers are not idempotent.
-2. **Weak caller-supplied secrets:** `NewVerifier` and `CreateWebhookSubscription` accept any non-empty key; the 24–64 byte rule exists only on Monerium's side. `NewWebhookSecret` always generates 32 bytes.
-3. **T-04-09:** `event.go:21-24` and `webhook/doc.go:52-55` call `webhook-id` "the key to dedup on" without saying the timestamp must be all digits; one sentence would close this for manual handlers.
-4. **Out of scope:** `examples/webhook-receiver` (job 046) and `moneriumtest` (job 047) belong to Phase 5.
+1. **`Mark` without cancellation (job 049, review WR-01):** `Mark` now receives `context.WithoutCancel(ctx)`, so a `DedupStore` whose `Mark` blocks with no deadline of its own can hold a handler goroutine after the client has gone. Store implementations should set their own timeout (non-blocking note from the job 049 security review).
+2. **Replay in the default setup (T-04-07):** the blinx/Ambulando receiver should enable both `WithDedupStore` and `WithTolerance` once the Phase 5 sandbox run confirms how retry timestamps behave. Raise T-04-07 to high if the blinx order handlers are not idempotent.
+3. **Weak caller-supplied secrets:** `NewVerifier` and `CreateWebhookSubscription` accept any non-empty key; the 24–64 byte rule exists only on Monerium's side. `NewWebhookSecret` always generates 32 bytes.
+4. **T-04-09:** `event.go:21-24` and `webhook/doc.go:52-55` call `webhook-id` "the key to dedup on" without saying the timestamp must be all digits; one sentence would close this for manual handlers.
+5. **Out of scope:** `examples/webhook-receiver` (job 046) and `moneriumtest` (job 047) belong to Phase 5.
 
 ---
 
@@ -94,6 +95,7 @@ created: "2026-12-13"
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-12-13 | 31 | 28 | 3 (T-04-29, T-04-30, T-04-31; low, non-blocking) | gsd-security-auditor (retroactive STRIDE, ASVS L1) |
+| 2026-12-13 | 31 | 29 | 2 (T-04-30, T-04-31; low, non-blocking) | factory job 049 (b40ac51), reviewed by reviewer-security |
 
 ---
 
@@ -104,4 +106,4 @@ created: "2026-12-13"
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 
-**Approval:** verified 2026-12-13 (auditor verdict SECURED; 3 low non-blocking threats open)
+**Approval:** verified 2026-12-13 (auditor verdict SECURED; T-04-29 closed by job 049; 2 low non-blocking threats open)

@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`Mark` runs on the request context, so a delivery that Monerium abandons mid-`handle` is never marked and `handle` runs again"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Numeric format verbs print the HMAC key and the subscription secret, and the test meant to catch it can never fail (T-04-29)"
   - id: IN-01
     severity: info
@@ -35,7 +35,7 @@ findings:
     severity: info
     disposition: open
     title: "Authentic but unprocessable deliveries are answered 400 or 500 for good, which can get the whole subscription deactivated"
-open: 8
+open: 6
 total: 8
 recorded: 2026-12-13T07:59:49.783Z
 ---
@@ -44,8 +44,8 @@ recorded: 2026-12-13T07:59:49.783Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
+| WR-01 | warning | fixed | b40ac51 (factory job 049) |
+| WR-02 | warning | fixed | b40ac51 (factory job 049) |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
