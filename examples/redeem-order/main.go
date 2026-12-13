@@ -10,16 +10,21 @@
 // RedeemOrder, so the signed message always matches the order. Monerium
 // accepts the message's timestamp for about 5 minutes, so sign promptly.
 //
-// The order is never placed twice. When PlaceOrder fails, the program looks
-// the order up once by its ID with [monerium.Client.GetOrder] and prints what
-// it found; a 404 then is inconclusive, and the order must not be placed again
-// with a new ID. Later state changes arrive through the order webhooks (see
-// the webhook-receiver example) or GetOrder; the program does not poll.
+// Each run places the order once. A definite rejection, a 4xx
+// [monerium.APIError] other than 408, 409 and 429 (such as a 422 for a stale
+// timestamp or a bad signature), means the order was not placed: the program
+// does not look it up, and you fix the input and run it again. When PlaceOrder
+// fails in any other way, the program looks the order up once by its ID with
+// [monerium.Client.GetOrder] and prints what it found; a 404 then is
+// inconclusive. To place that order again, run the program again with -id and
+// the printed ID, never with a new ID. Later state changes arrive through the
+// order webhooks (see the webhook-receiver example) or GetOrder; the program
+// does not poll.
 //
 // It authenticates as a partner with the client_credentials grant, using the
 // MONERIUM_CLIENT_ID and MONERIUM_CLIENT_SECRET environment variables.
 //
-// Flags (all required except -chain):
+// Flags (all required except -chain and -id):
 //
 //	-address     the linked wallet address to redeem from
 //	-chain       the chain of the address (default "sepolia")
@@ -28,6 +33,7 @@
 //	-first-name  the first name of the IBAN owner
 //	-last-name   the last name of the IBAN owner
 //	-country     the ISO 3166-1 alpha-2 country code of the IBAN owner
+//	-id          the order ID to place it again with (default: a new ID)
 //
 // Run it with:
 //
@@ -46,6 +52,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -62,6 +69,7 @@ type redeemInput struct {
 	FirstName string
 	LastName  string
 	Country   string
+	ID        string
 }
 
 func main() {
@@ -93,6 +101,7 @@ func parseFlags() redeemInput {
 	firstName := flag.String("first-name", "", "first name of the IBAN owner (required)")
 	lastName := flag.String("last-name", "", "last name of the IBAN owner (required)")
 	country := flag.String("country", "", "ISO 3166-1 alpha-2 country code of the IBAN owner (required)")
+	id := flag.String("id", "", "order ID of an earlier inconclusive attempt, to place that order again (default: a new ID)")
 	flag.Parse()
 	return redeemInput{
 		Address:   requireValue("-address", *address),
@@ -102,6 +111,7 @@ func parseFlags() redeemInput {
 		FirstName: requireValue("-first-name", *firstName),
 		LastName:  requireValue("-last-name", *lastName),
 		Country:   requireValue("-country", *country),
+		ID:        *id,
 	}
 }
 
@@ -133,7 +143,9 @@ func redeem(ctx context.Context, client *monerium.Client, input redeemInput, sig
 	if err != nil {
 		return err
 	}
-	result, err := client.PlaceOrder(ctx, order.Request(signature))
+	request := order.Request(signature)
+	request.ID = input.ID
+	result, err := client.PlaceOrder(ctx, request)
 	if err != nil {
 		return reportFailedOrder(ctx, client, result.ID, err, out)
 	}
@@ -186,16 +198,37 @@ func readSignature(r io.Reader) (string, error) {
 	return signature, nil
 }
 
-// reportFailedOrder looks the order up once by id, prints placeErr and what
-// the lookup found to out, and returns placeErr wrapped. It never places the
-// order again.
+// reportFailedOrder prints placeErr and what is known about order id to out,
+// and returns placeErr wrapped. It never places the order again.
 func reportFailedOrder(ctx context.Context, client *monerium.Client, id string, placeErr error, out io.Writer) error {
 	failure := fmt.Errorf("place order %s: %w", id, placeErr)
-	_, printErr := fmt.Fprintf(out, "Placing order %s failed: %v\n%s\n", id, placeErr, lookupOutcome(ctx, client, id))
+	_, printErr := fmt.Fprintf(out, "Placing order %s failed: %v\n%s\n", id, placeErr, failureOutcome(ctx, client, id, placeErr))
 	if printErr != nil {
 		return errors.Join(failure, fmt.Errorf("print outcome: %w", printErr))
 	}
 	return failure
+}
+
+// failureOutcome describes what is known about order id after PlaceOrder
+// failed with placeErr. A definite rejection needs no lookup; any other
+// failure looks the order up once.
+func failureOutcome(ctx context.Context, client *monerium.Client, id string, placeErr error) string {
+	if apiErr, ok := errors.AsType[*monerium.APIError](placeErr); ok && definiteRejection(apiErr.StatusCode) {
+		return "Monerium rejected order " + id + ", so it was not placed. " +
+			"Fix the input (or sign again promptly) and run the program again."
+	}
+	return lookupOutcome(ctx, client, id)
+}
+
+// definiteRejection reports whether statusCode means Monerium refused the
+// order outright: a 4xx other than 408 (timeout), 409 (conflict, such as an
+// order with this ID already existing) and 429 (rate limited).
+func definiteRejection(statusCode int) bool {
+	switch statusCode {
+	case http.StatusRequestTimeout, http.StatusConflict, http.StatusTooManyRequests:
+		return false
+	}
+	return statusCode >= 400 && statusCode < 500
 }
 
 // lookupOutcome looks the order up once by id after PlaceOrder failed and
@@ -205,9 +238,11 @@ func lookupOutcome(ctx context.Context, client *monerium.Client, id string) stri
 	switch {
 	case errors.Is(err, monerium.ErrNotFound):
 		return "Order " + id + " was not found. The outcome is inconclusive: Monerium may still be processing it. " +
-			"Look it up again later by this ID; do not place it again with a new ID."
+			"Look it up again later by this ID; do not place it again with a new ID. " +
+			"To place it again, run this program again with -id " + id + " so the order carries the same ID."
 	case err != nil:
-		return fmt.Sprintf("Looking up order %s failed: %v. Look it up again later by this ID; do not place it again with a new ID.", id, err)
+		return fmt.Sprintf("Looking up order %s failed: %v. Look it up again later by this ID; do not place it again with a new ID. "+
+			"To place it again, run this program again with -id %s so the order carries the same ID.", id, err, id)
 	default:
 		return fmt.Sprintf("Order %s exists and is %s. Do not place it again.", order.ID, order.State)
 	}

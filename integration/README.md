@@ -10,7 +10,7 @@ This directory is a separate Go module with opt-in tests that run the SDK agains
 | `TestAuthContext` | Partner `client_credentials` auth: `AuthContext` returns a user ID. |
 | `TestLinkAddress` | Links a freshly generated address with a go-ethereum signature (`LinkAddress`) and reads it back (`GetAddress`). |
 | `TestRequestIBAN` | `RequestIBAN` for the test wallet succeeds as created, pending or not modified. |
-| `TestRedeemOrder` | Places a signed EUR 1 redeem order (`PlaceOrder` of `RedeemOrder.Request`), checks Monerium echoes the order ID, reads it with `GetOrder`, places it again with the same ID, and checks the address gained exactly one order. |
+| `TestRedeemOrder` | Places a signed EUR 1 redeem order (`PlaceOrder` of `RedeemOrder.Request`), checks Monerium echoes the order ID, reads it with `GetOrder`, and places it again with the same ID, which Monerium must either refuse with a 4xx or answer with the same order. It then checks that the address's order list holds exactly one order with that ID; other orders on the wallet do not matter. |
 | `TestWebhookDelivery` | Serves `webhook.Handler` locally, subscribes to `order.created` and `order.updated` (`CreateWebhookSubscription`), places a signed redeem order, and waits for a verified delivery about it. The subscription is set to inactive afterwards; the API has no delete. |
 
 The IBAN, redeem and webhook tests first link the test wallet's address on `MONERIUM_CHAIN` if `GetAddress` does not find it.
