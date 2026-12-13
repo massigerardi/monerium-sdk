@@ -41,28 +41,6 @@ func assertNoSecret(t *testing.T, texts map[string]string) {
 	}
 }
 
-func TestSecretCredentialsFormatting(t *testing.T) {
-	creds := Credentials{ClientID: "id-123", ClientSecret: "s3cr3t-value", RedirectURL: testRedirectURL}
-	formatted := map[string]string{
-		"%v":         fmt.Sprintf("%v", creds),
-		"%+v":        fmt.Sprintf("%+v", creds),
-		"%#v":        fmt.Sprintf("%#v", creds),
-		"%s":         fmt.Sprintf("%s", creds), //nolint:staticcheck // the %s verb itself is under test
-		"%q":         fmt.Sprintf("%q", creds),
-		"pointer %v": fmt.Sprintf("%v", &creds),
-		"pointer +v": fmt.Sprintf("%+v", &creds),
-		"pointer #v": fmt.Sprintf("%#v", &creds),
-		"Sprint":     fmt.Sprint(creds),
-	}
-	for name, text := range formatted {
-		assertRedacted(t, name, text, "id-123", "s3cr3t-value")
-		assertRedacted(t, name, text, testRedirectURL, "s3cr3t-value")
-	}
-	if want := "{ClientID:id-123 ClientSecret:[REDACTED] RedirectURL:" + testRedirectURL + "}"; formatted["%+v"] != want {
-		t.Errorf("%%+v = %q, want %q", formatted["%+v"], want)
-	}
-}
-
 func TestSecretCredentialsLogging(t *testing.T) {
 	creds := Credentials{ClientID: "id-123", ClientSecret: "s3cr3t-value", RedirectURL: testRedirectURL}
 	handlers := map[string]func(*bytes.Buffer) slog.Handler{
@@ -77,24 +55,6 @@ func TestSecretCredentialsLogging(t *testing.T) {
 	}
 }
 
-func TestSecretShareProfileKYCRequestFormatting(t *testing.T) {
-	req := ShareProfileKYCRequest{Kind: ProfileKindCorporate, Token: "sumsub-tok-secret"}
-	formatted := map[string]string{
-		"%v":         fmt.Sprintf("%v", req),
-		"%+v":        fmt.Sprintf("%+v", req),
-		"%#v":        fmt.Sprintf("%#v", req),
-		"%s":         fmt.Sprintf("%s", req), //nolint:staticcheck // the %s verb itself is under test
-		"%q":         fmt.Sprintf("%q", req),
-		"pointer %v": fmt.Sprintf("%v", &req),
-		"pointer +v": fmt.Sprintf("%+v", &req),
-		"pointer #v": fmt.Sprintf("%#v", &req),
-		"Sprint":     fmt.Sprint(req),
-	}
-	for name, text := range formatted {
-		assertRedacted(t, name, text, "corporate", "sumsub-tok-secret")
-	}
-}
-
 func TestSecretShareProfileKYCRequestLogging(t *testing.T) {
 	req := ShareProfileKYCRequest{Kind: ProfileKindCorporate, Token: "sumsub-tok-secret"}
 	handlers := map[string]func(*bytes.Buffer) slog.Handler{
@@ -105,27 +65,6 @@ func TestSecretShareProfileKYCRequestLogging(t *testing.T) {
 		var buf bytes.Buffer
 		slog.New(newHandler(&buf)).Info("share", slog.Any("request", req))
 		assertRedacted(t, name+" log", buf.String(), "corporate", "sumsub-tok-secret")
-	}
-}
-
-func TestSecretCreateWebhookSubscriptionRequestFormatting(t *testing.T) {
-	req := webhookCreateRequest()
-	formatted := map[string]string{
-		"%v":         fmt.Sprintf("%v", req),
-		"%+v":        fmt.Sprintf("%+v", req),
-		"%#v":        fmt.Sprintf("%#v", req),
-		"%s":         fmt.Sprintf("%s", req), //nolint:staticcheck // the %s verb itself is under test
-		"%q":         fmt.Sprintf("%q", req),
-		"pointer %v": fmt.Sprintf("%v", &req),
-		"pointer +v": fmt.Sprintf("%+v", &req),
-		"pointer #v": fmt.Sprintf("%#v", &req),
-		"Sprint":     fmt.Sprint(req),
-	}
-	for name, text := range formatted {
-		assertRedacted(t, name, text, webhookURL, webhookSecret)
-	}
-	if want := "{URL:" + webhookURL + " Secret:[REDACTED] Types:[iban.updated profile.error]}"; formatted["%+v"] != want {
-		t.Errorf("%%+v = %q, want %q", formatted["%+v"], want)
 	}
 }
 

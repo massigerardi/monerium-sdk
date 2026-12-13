@@ -19,7 +19,9 @@ import (
 type DedupStore interface {
 	// Seen reports whether Mark has recorded id.
 	Seen(ctx context.Context, id string) (bool, error)
-	// Mark records id as handled.
+	// Mark records id as handled. ctx is the request context without its
+	// cancellation: it keeps the request's values, and Mark still runs when
+	// the client has gone away after the handle function returned nil.
 	Mark(ctx context.Context, id string) error
 }
 
@@ -52,7 +54,8 @@ func plainTimestamp(header http.Header) bool {
 }
 
 // handleOnce calls handle for event unless store has seen event.ID, marks
-// the ID once handle returns nil and returns the status code to answer with.
+// the ID once handle returns nil, with ctx's values but not its cancellation,
+// and returns the status code to answer with.
 func handleOnce(ctx context.Context, store DedupStore, event *Event, handle func(context.Context, *Event) error) int {
 	seen, err := store.Seen(ctx, event.ID)
 	if err != nil {
@@ -64,7 +67,7 @@ func handleOnce(ctx context.Context, store DedupStore, event *Event, handle func
 	if err := handle(ctx, event); err != nil {
 		return http.StatusInternalServerError
 	}
-	if err := store.Mark(ctx, event.ID); err != nil {
+	if err := store.Mark(context.WithoutCancel(ctx), event.ID); err != nil {
 		return http.StatusInternalServerError
 	}
 	return http.StatusOK
